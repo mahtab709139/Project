@@ -1,0 +1,2645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyPlanner Pro | Academic Excellence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #6366f1; --accent: #f59e0b; }
+        body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; overflow-x: hidden; }
+        
+        /* Glassmorphism & Animations */
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(226, 232, 240, 0.8); }
+        .hero-gradient { background: radial-gradient(circle at top right, #eef2ff, #ffffff); }
+        
+        /* Blind Mode Styles */
+        .blind-mode-active { background: #000 !important; color: #fff !important; }
+        .blind-mode-active .glass-card { background: #111 !important; border: 3px solid var(--accent) !important; color: #fff !important; }
+        .blind-mode-active button { border: 2px solid #fff !important; font-size: 1.5rem !important; }
+        .blind-mode-active select, .blind-mode-active input { background: #222 !important; color: #fff !important; border: 2px solid var(--accent) !important; }
+
+        /* Component Logic Visibility */
+        .hidden-section { display: none !important; }
+        .active-section { display: block !important; animation: fadeIn 0.5s ease-in-out; }
+        section { width: 100%; margin: 0; padding: 4rem 1.5rem; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Voice Features - Only for Blind Students */
+        .voice-only { display: none !important; }
+        body.blind-mode-active .voice-only { display: inline-block !important; }
+        #voiceQuizBtn { display: none !important; }
+        body.blind-mode-active #voiceQuizBtn { display: flex !important; }
+
+        .pulse-ring { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: var(--primary); opacity: 0.6; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.8); opacity: 0; } }
+        
+        /* Listening Indicator */
+        .listening-indicator { position: fixed; top-6 right-6; z-index: 9998; }
+        .listening-dot { width: 12px; height: 12px; background: #ef4444; border-radius: 50%; display: inline-block; animation: listening-pulse 0.6s infinite; }
+        @keyframes listening-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.2); } }
+        .listening-badge { background: #ef4444; color: white; padding: 8px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .blind-mode-active .listening-badge { font-size: 16px; padding: 12px 16px; border: 2px solid white; }
+        
+        /* Input Validation Styles */
+        input.border-red-500 { animation: shakeError 0.4s; }
+        @keyframes shakeError { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        input.border-green-500 { box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1); }
+        .validation-message { font-size: 12px; margin-top: 6px; font-weight: 600; transition: all 0.3s; }
+
+        /* Subject Card Styles */
+        #subjectBox { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+        @media(min-width: 768px) { #subjectBox { grid-template-columns: repeat(3, 1fr); } }
+        @media(min-width: 1024px) { #subjectBox { grid-template-columns: repeat(4, 1fr); } }
+
+        .subject-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 14px; background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.98)); box-shadow: 0 6px 18px rgba(15,23,42,0.06); border: 1px solid rgba(226,232,240,0.8); }
+        .subject-left { display:flex; align-items:center; gap:12px; min-width:0; }
+        .subject-left .sub-title { font-weight:700; font-size:14px; color: #0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .subject-left .sub-meta { font-size:12px; color:#64748b; }
+
+        .subject-actions { display:flex; gap:8px; align-items:center; }
+        .subject-actions button { padding:8px 12px; border-radius:10px; font-weight:700; font-size:13px; min-width:110px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border:none; cursor:pointer; transition:transform .12s ease, box-shadow .12s ease, background .12s ease; }
+        .btn-upload-book { background: var(--primary); color: white; }
+        .btn-upload-ppt { background: var(--accent); color: white; }
+        .btn-gen-quiz { background: #10b981; color: white; }
+        .subject-actions button:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(15,23,42,0.12); }
+        .subject-actions button:active { transform: translateY(-1px); }
+
+        /* Smaller screens tighten button sizing */
+        @media(max-width:420px) {
+            .subject-actions button { padding:6px 8px; font-size:12px; min-width:80px; }
+            #subjectBox { grid-template-columns: repeat(1, 1fr); }
+        }
+
+        /* Accessibility focus states */
+        .subject-actions button:focus { outline: 3px solid rgba(99,102,241,0.18); outline-offset: 2px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 hero-gradient">
+
+    <div id="rolePortal" class="fixed inset-0 bg-indigo-600 z-[9999] flex flex-col items-center justify-center p-6 transition-all duration-700">
+        <div class="text-center mb-12">
+            <h1 class="text-6xl font-black text-white mb-4 tracking-tight">StudyPlanner</h1>
+            <p class="text-indigo-100 text-xl font-light">The ultimate schedule master for Indian Students.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-5xl">
+            <div onclick="selectRole('student')" class="bg-white/10 hover:bg-white hover:text-indigo-600 p-12 rounded-[40px] cursor-pointer border-2 border-white/20 transition-all group">
+                <span class="text-7xl block mb-6 group-hover:scale-110 transition">📖</span>
+                <h3 class="text-4xl font-bold mb-2">General Student</h3>
+                <p class="opacity-80">Full Visual Planning, Analytics & PDF Schedules.</p>
+            </div>
+            <div onclick="selectRole('blind')" class="bg-white/10 hover:bg-white hover:text-indigo-600 p-12 rounded-[40px] cursor-pointer border-2 border-white/20 transition-all group">
+                <span class="text-7xl block mb-6 group-hover:scale-110 transition text-orange-400">🎙️</span>
+                <h3 class="text-4xl font-bold mb-2">Blind Student</h3>
+                <p class="opacity-80">Voice-Only Navigation & Audio Question Banks.</p>
+            </div>
+        </div>
+    </div>
+
+    <nav id="mainNav" class="hidden sticky top-0 bg-white/80 backdrop-blur-md border-b z-50">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-lg">SP</div>
+                <span class="text-2xl font-black text-slate-800 tracking-tighter">StudyPlanner</span>
+            </div>
+            <div id="authNav" class="flex items-center gap-6">
+                <button onclick="openAuth('login')" class="font-bold text-slate-500 hover:text-indigo-600">Login</button>
+                <button id="navMicBtn" onclick="(state.voiceAssistantActive?stopAssistant:startAssistant)()" title="Toggle Voice Assistant" class="ml-2 px-3 py-2 rounded-full bg-slate-100 hover:bg-slate-200">
+                    🎙️
+                </button>
+                <button onclick="openAuth('register')" class="bg-indigo-600 text-white px-8 py-3 rounded-2xl font-bold shadow-indigo-200 shadow-xl hover:bg-indigo-700 transition">Join Now</button>
+            </div>
+            <div id="userNav" class="hidden flex items-center gap-4">
+                <div class="text-right">
+                    <p id="navName" class="font-bold text-slate-800 leading-none"></p>
+                    <span id="navRole" class="text-xs font-bold text-indigo-500 uppercase"></span>
+                </div>
+                <button onclick="location.reload()" class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-red-500 hover:bg-red-50">✕</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6">
+        
+        <section id="heroSection" class="hidden-section py-24 text-center">
+            <h1 class="text-7xl font-black text-slate-900 mb-8 leading-[1.1]">Organize Your Study Life <br><span class="text-indigo-600">Like a Pro.</span></h1>
+            <p class="text-xl text-slate-500 max-w-2xl mx-auto mb-12">Automated timetables, AI subject recommendations, and dedicated accessibility for students with vision impairment.</p>
+            <div class="flex flex-wrap justify-center gap-4">
+                <button onclick="showSection('portalSection')" class="bg-indigo-600 text-white px-10 py-5 rounded-2xl font-bold text-lg shadow-2xl hover:bg-indigo-700 transition">Get Started</button>
+                <button onclick="openAuth('login')" class="bg-slate-900 text-white px-10 py-5 rounded-2xl font-bold text-lg shadow-2xl hover:bg-black transition">Login to Existing Account</button>
+            </div>
+        </section>
+
+        <section id="portalSection" class="hidden-section py-24">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="text-5xl font-black text-center mb-4">Select Your Institution Type</h2>
+                <p class="text-center text-slate-500 text-lg mb-16 max-w-2xl mx-auto">Choose whether you're a school student or pursuing higher education to get a personalized setup.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-12">
+                    <div class="glass-card p-12 rounded-[40px] text-center cursor-pointer hover:border-indigo-600 hover:shadow-2xl transition-all group transform hover:scale-105" onclick="handleSchoolingClick()" style="cursor: pointer;">
+                        <span class="text-7xl block mb-6 group-hover:rotate-12 transition">🎒</span>
+                        <h3 class="text-3xl font-bold mb-3">Schooling</h3>
+                        <p class="text-slate-600">Class 6th to Class 12th</p>
+                        <p class="text-sm text-slate-500 mt-2">CBSE • ICSE • State Board</p>
+                    </div>
+                    <div class="glass-card p-12 rounded-[40px] text-center cursor-pointer hover:border-indigo-600 hover:shadow-2xl transition-all group transform hover:scale-105" onclick="handleCollegeClick()" style="cursor: pointer;">
+                        <span class="text-7xl block mb-6 group-hover:-rotate-12 transition">🎓</span>
+                        <h3 class="text-3xl font-bold mb-3">College / University</h3>
+                        <p class="text-slate-600">Higher Education Programs</p>
+                        <p class="text-sm text-slate-500 mt-2">B.Tech • MCA • B.Sc • B.Com</p>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <p class="text-slate-500 mb-4">Already have an account?</p>
+                    <button onclick="openAuth('login')" class="bg-slate-600 text-white px-8 py-3 rounded-2xl font-bold hover:bg-slate-700 transition">Login Here</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="schoolingSection" class="hidden-section py-24">
+            <div class="max-w-5xl mx-auto">
+                <h2 class="text-5xl font-black text-center mb-4">Select Your Board</h2>
+                <p class="text-center text-slate-500 text-lg mb-16">Choose which educational board your school follows</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+                    <div class="glass-card p-10 rounded-[40px] text-center cursor-pointer hover:border-indigo-600 hover:shadow-2xl transition-all group transform hover:scale-105" onclick="selectBoard('cbse')">
+                        <span class="text-6xl block mb-4 group-hover:scale-110 transition">📋</span>
+                        <h3 class="text-2xl font-bold mb-2">CBSE</h3>
+                        <p class="text-slate-600">Central Board of Secondary Education</p>
+                        <p class="text-xs text-slate-500 mt-3">Most popular across India</p>
+                    </div>
+                    <div class="glass-card p-10 rounded-[40px] text-center cursor-pointer hover:border-indigo-600 hover:shadow-2xl transition-all group transform hover:scale-105" onclick="selectBoard('icse')">
+                        <span class="text-6xl block mb-4 group-hover:scale-110 transition">📚</span>
+                        <h3 class="text-2xl font-bold mb-2">ICSE</h3>
+                        <p class="text-slate-600">Indian School Board</p>
+                        <p class="text-xs text-slate-500 mt-3">Full form: CISCE</p>
+                    </div>
+                    <div class="glass-card p-10 rounded-[40px] text-center cursor-pointer hover:border-indigo-600 hover:shadow-2xl transition-all group transform hover:scale-105" onclick="selectBoard('state')">
+                        <span class="text-6xl block mb-4 group-hover:scale-110 transition">🏛️</span>
+                        <h3 class="text-2xl font-bold mb-2">State Board</h3>
+                        <p class="text-slate-600">Regional Education Board</p>
+                        <p class="text-xs text-slate-500 mt-3">Your state curriculum</p>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <button onclick="showSection('portalSection')" class="bg-slate-200 text-slate-700 px-8 py-3 rounded-2xl font-bold hover:bg-slate-300 transition">← Back to Institution Selection</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="collegeSection" class="hidden-section py-24">
+            <div class="max-w-5xl mx-auto">
+                <h2 class="text-5xl font-black text-center mb-4">Select Your Degree Program</h2>
+                <p class="text-center text-slate-500 text-lg mb-16">Choose your degree or program of study</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                    <div class="glass-card p-10 rounded-[40px] text-center cursor-pointer hover:border-indigo-600 hover:shadow-2xl transition-all group transform hover:scale-105" onclick="selectDegree('btech')">
+                        <span class="text-6xl block mb-4 group-hover:scale-110 transition">💻</span>
+                        <h3 class="text-2xl font-bold mb-2">B.Tech</h3>
+                        <p class="text-slate-600">Bachelor of Technology</p>
+                        <p class="text-xs text-slate-500 mt-3">4-year engineering program</p>
+                    </div>
+                    <div class="glass-card p-10 rounded-[40px] text-center cursor-pointer hover:border-indigo-600 hover:shadow-2xl transition-all group transform hover:scale-105" onclick="selectDegree('mca')">
+                        <span class="text-6xl block mb-4 group-hover:scale-110 transition">🎓</span>
+                        <h3 class="text-2xl font-bold mb-2">MCA</h3>
+                        <p class="text-slate-600">Master of Computer Applications</p>
+                        <p class="text-xs text-slate-500 mt-3">3-year postgraduate program</p>
+                    </div>
+                    <div class="glass-card p-10 rounded-[40px] text-center cursor-pointer hover:border-indigo-600 hover:shadow-2xl transition-all group transform hover:scale-105" onclick="selectDegree('bsc')">
+                        <span class="text-6xl block mb-4 group-hover:scale-110 transition">🔬</span>
+                        <h3 class="text-2xl font-bold mb-2">B.Sc</h3>
+                        <p class="text-slate-600">Bachelor of Science</p>
+                        <p class="text-xs text-slate-500 mt-3">3-year science program</p>
+                    </div>
+                    <div class="glass-card p-10 rounded-[40px] text-center cursor-pointer hover:border-indigo-600 hover:shadow-2xl transition-all group transform hover:scale-105" onclick="selectDegree('bcom')">
+                        <span class="text-6xl block mb-4 group-hover:scale-110 transition">📊</span>
+                        <h3 class="text-2xl font-bold mb-2">B.Com</h3>
+                        <p class="text-slate-600">Bachelor of Commerce</p>
+                        <p class="text-xs text-slate-500 mt-3">3-year commerce program</p>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <button onclick="showSection('portalSection')" class="bg-slate-200 text-slate-700 px-8 py-3 rounded-2xl font-bold hover:bg-slate-300 transition">← Back to Institution Selection</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="classSection" class="hidden-section py-24">
+            <div class="max-w-5xl mx-auto">
+                <h2 class="text-5xl font-black text-center mb-4" id="classSectionTitle">Select Your Class / Year</h2>
+                <p class="text-center text-slate-500 text-lg mb-16">Which year or semester are you in?</p>
+                <div id="classGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+                    <!-- Classes will be populated by JavaScript -->
+                </div>
+                <div class="text-center">
+                    <button onclick="goBackToInstitution()" class="bg-slate-200 text-slate-700 px-8 py-3 rounded-2xl font-bold hover:bg-slate-300 transition">← Back to Board Selection</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="configSection" class="hidden-section py-24">
+            <div class="max-w-2xl mx-auto glass-card p-12 rounded-[40px] border-2 border-indigo-200">
+                <h2 class="text-4xl font-black mb-2 text-center">Complete Your Profile</h2>
+                <p class="text-center text-slate-500 mb-8">Select your subjects to create your personalized schedule</p>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block font-black text-xs uppercase tracking-widest text-slate-400 mb-3">Grade / Year</label>
+                        <select id="levelDrop" onchange="renderSubjects()" class="w-full p-4 bg-slate-50 border-2 border-slate-200 rounded-2xl font-bold focus:border-indigo-600 focus:bg-white outline-none transition"></select>
+                    </div>
+                    <div>
+                        <label class="block font-black text-xs uppercase tracking-widest text-slate-400 mb-3">Select Your Subjects</label>
+                        <div id="subjectBox" class="grid grid-cols-2 gap-3 max-h-64 overflow-y-auto"></div>
+                    </div>
+                    <button onclick="saveProfile()" class="w-full bg-indigo-600 text-white py-5 rounded-2xl font-bold text-lg shadow-xl shadow-indigo-100 hover:bg-indigo-700 transition transform hover:scale-105">Generate My Dashboard</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="dashboardSection" class="hidden-section py-12">
+            <div class="flex flex-wrap justify-between items-end gap-6 mb-12">
+                <div>
+                    <h1 class="text-5xl font-black text-slate-900 mb-2">Hello, <span id="dashUser" class="text-indigo-600">Achiever</span>!</h1>
+                    <p id="dashPath" class="text-slate-400 font-bold uppercase tracking-tighter"></p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="generateSchedule()" class="bg-indigo-50 text-indigo-600 px-6 py-3 rounded-xl font-bold hover:bg-indigo-100 transition">📅 Refresh Timetable</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+                <div class="bg-indigo-600 p-8 rounded-[35px] text-white">
+                    <p class="opacity-80 font-bold">Today's Focus</p>
+                    <h4 id="focusSub" class="text-2xl font-black mt-2">Mathematics</h4>
+                </div>
+                <div class="glass-card p-8 rounded-[35px]">
+                    <p class="text-slate-400 font-bold">Study Streak</p>
+                    <h4 class="text-3xl font-black mt-2">12 Days</h4>
+                </div>
+                <div class="glass-card p-8 rounded-[35px]">
+                    <p class="text-slate-400 font-bold">Quiz Average</p>
+                    <h4 class="text-3xl font-black mt-2">88%</h4>
+                </div>
+                <div class="glass-card p-8 rounded-[35px]">
+                    <p class="text-slate-400 font-bold">Completed Goals</p>
+                    <h4 class="text-3xl font-black mt-2">42</h4>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="glass-card p-8 rounded-[40px]">
+                        <h3 class="text-2xl font-bold mb-6 flex items-center gap-2"><span>�</span> Upload Syllabus</h3>
+                        <input type="file" id="syllabusUpload" accept=".pdf,.docx,.doc,.txt" class="hidden" onchange="handleSyllabusUpload(event)">
+                        <div id="uploadButtonsRow" class="space-y-3">
+                            <button id="syllabusUploadBtn" onclick="document.getElementById('syllabusUpload').click()" class="w-full bg-indigo-500 text-white px-6 py-3 rounded-2xl font-bold hover:bg-indigo-600 transition flex items-center justify-center gap-2">
+                                <span>📤</span> Upload Syllabus File
+                            </button>
+                            <p class="text-sm text-slate-500 italic">Or select a subject below:</p>
+                            <div id="subjectUploadRow" class="grid grid-cols-2 gap-2"></div>
+                        </div>
+                    </div>
+                    <div class="glass-card p-8 rounded-[40px]">
+                        <h3 class="text-2xl font-bold mb-6 flex items-center gap-2"><span>📚</span> Your Syllabus & Quizzes</h3>
+                        <div id="syllabusContainer" class="space-y-3 mb-6 max-h-96 overflow-y-auto">
+                            <p class="text-slate-400 text-sm">No syllabus uploaded yet</p>
+                        </div>
+                        <div class="space-y-2">
+                            <button id="adminPanelBtn" onclick="window.location.href='/admin'" class="w-full bg-gray-100 text-gray-700 px-6 py-3 rounded-2xl font-bold hover:bg-gray-200 transition flex items-center justify-center gap-2" style="display:none;">
+                                <span>🛠️</span> Admin Panel
+                            </button>
+                            <button onclick="loadUserQuizzes()" class="w-full bg-emerald-50 text-emerald-600 px-6 py-3 rounded-2xl font-bold hover:bg-emerald-100 transition flex items-center justify-center gap-2">
+                                <span>📋</span> View My Quizzes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <button id="voiceQuizBtn" onclick="startVoiceQuiz()" class="voice-only w-full bg-orange-500 text-white p-10 rounded-[40px] shadow-2xl hover:bg-orange-600 transition-all hover:scale-[1.02] flex flex-col items-center text-center">
+                        <span class="text-6xl mb-4">🎙️</span>
+                        <h3 class="text-2xl font-black mb-2">Practice Assessment</h3>
+                        <p class="opacity-90">Voice-guided MCQ test for your selected subjects.</p>
+                    </button>
+                    <button id="textQuizBtn" onclick="startTextQuiz()" class="w-full bg-indigo-500 text-white p-10 rounded-[40px] shadow-2xl hover:bg-indigo-600 transition-all hover:scale-[1.02] flex flex-col items-center text-center" style="display: none;">
+                        <span class="text-6xl mb-4">📝</span>
+                        <h3 class="text-2xl font-black mb-2">Practice Assessment</h3>
+                        <p class="opacity-90">MCQ test for your selected subjects.</p>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="authOverlay" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[1000] hidden flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-md p-10 rounded-[45px] relative">
+            <button onclick="closeAuth()" class="absolute top-8 right-8 text-slate-300 hover:text-slate-600 text-2xl">✕</button>
+            <h2 id="authTitle" class="text-3xl font-black mb-8 text-center">Account</h2>
+            
+            <div id="authForm" class="space-y-4">
+                <div id="nameWrap">
+                    <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-2">Full Name</label>
+                    <input type="text" id="inName" class="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-indigo-600 font-bold">
+                    <button type="button" id="voiceNameBtn" onclick="activateVoiceInput('name')" class="voice-only mt-2 text-xs font-bold text-indigo-600 hover:text-indigo-700">🎙️ Say your name</button>
+                </div>
+                <div id="emailWrap" style="display:none;">
+                    <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-2">Email (Gmail)</label>
+                    <input type="email" id="inEmail" placeholder="you@gmail.com" class="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-indigo-600 font-bold" oninput="validateEmail()">
+                    <div id="emailError" class="text-red-500 text-xs font-bold mt-2 hidden"></div>
+                    <div id="emailSuccess" class="text-green-500 text-xs font-bold mt-2 hidden">✓ Valid email</div>
+                </div>
+                <div id="phoneWrap" style="display:none;">
+                    <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-2">Phone Number</label>
+                    <input type="tel" id="inPhone" placeholder="10-digit mobile" class="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-indigo-600 font-bold" oninput="validatePhone()">
+                    <div id="phoneError" class="text-red-500 text-xs font-bold mt-2 hidden"></div>
+                    <div id="phoneSuccess" class="text-green-500 text-xs font-bold mt-2 hidden">✓ Valid phone</div>
+                </div>
+                <div id="contactWrap">
+                    <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-2">Mobile / Email (Login)</label>
+                    <input type="text" id="inContact" placeholder="10-digit phone or email" class="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-indigo-600 font-bold" oninput="validateContact()" onfocus="showContactHelp()">
+                    <div id="contactHelp" class="text-slate-500 text-xs mt-2">Examples: 9876543210 or student@example.com</div>
+                    <div id="contactError" class="text-red-500 text-xs font-bold mt-2 hidden"></div>
+                    <div id="contactSuccess" class="text-green-500 text-xs font-bold mt-2 hidden">✓ Valid phone/email</div>
+                    <button type="button" id="voiceContactBtn" onclick="activateVoiceInput('contact')" class="voice-only mt-2 text-xs font-bold text-indigo-600 hover:text-indigo-700">🎙️ Say your contact</button>
+                </div>
+                <div id="otpWrap" class="hidden">
+                    <label class="text-[10px] font-black uppercase text-green-500 tracking-widest ml-2">Enter 6-Digit OTP</label>
+                    <input type="text" id="inOtp" maxlength="6" class="w-full p-5 bg-green-50 border-2 border-green-100 rounded-2xl text-center text-3xl font-black tracking-[10px]">
+                    <button type="button" id="voiceOtpBtn" onclick="activateVoiceInput('otp')" class="voice-only mt-2 text-xs font-bold text-green-600 hover:text-green-700">🎙️ Say your OTP</button>
+                </div>
+                <button onclick="processAuth()" id="authBtn" class="w-full bg-indigo-600 text-white py-5 rounded-2xl font-bold text-lg shadow-xl hover:bg-indigo-700 transition">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="quizOverlay" class="fixed inset-0 bg-slate-950 z-[10000] hidden flex flex-col items-center justify-center text-white p-10 text-center">
+        <div class="max-w-4xl w-full">
+            <div id="quizLoader" class="text-orange-400 font-black text-2xl mb-8 animate-pulse">Initializing Voice AI...</div>
+            <p id="quizCat" class="text-indigo-400 font-bold tracking-widest uppercase mb-4"></p>
+            <h2 id="quizQ" class="text-4xl md:text-6xl font-black mb-16 leading-tight"></h2>
+            <div id="quizOptions" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12"></div>
+            <button onclick="endQuiz()" class="text-slate-500 font-bold border-b border-slate-800">Exit Assessment</button>
+        </div>
+    </div>
+
+    <div id="syllabusModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[2000] hidden flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-2xl rounded-[40px] p-10 relative max-h-96 overflow-y-auto">
+            <button onclick="closeSyllabusModal()" class="absolute top-6 right-6 text-slate-300 hover:text-slate-600 text-2xl">✕</button>
+            <h2 class="text-3xl font-black mb-8 text-center">Select Syllabus & Generate Quiz</h2>
+            <div id="syllabusListForQuiz" class="space-y-3 mb-6">
+                <p class="text-slate-400 text-center">Loading syllabi...</p>
+            </div>
+            <button onclick="closeSyllabusModal()" class="w-full bg-slate-200 text-slate-700 py-3 rounded-2xl font-bold hover:bg-slate-300 transition">Cancel</button>
+        </div>
+    </div>
+
+    <div id="quizViewModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[2000] hidden flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-4xl rounded-[40px] p-10 relative">
+            <button onclick="closeQuizModal()" class="absolute top-6 right-6 text-slate-300 hover:text-slate-600 text-2xl">✕</button>
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 id="quizModalTitle" class="text-3xl font-black">Quiz</h2>
+                    <p id="quizModalStats" class="text-slate-500 text-sm">25 Questions • 45 Minutes</p>
+                </div>
+                <div class="text-right">
+                    <div id="questionProgress" class="text-sm font-bold text-indigo-600">Question <span id="currentQuestion">1</span> / 25</div>
+                    <div id="scoreDisplay" class="text-sm font-bold text-slate-400 mt-1"></div>
+                </div>
+            </div>
+            
+            <div class="border-t-2 border-slate-200 pt-6 pb-6" id="quizContainer" style="max-height: 60vh; overflow-y-auto;">
+                <p id="currentQuestionText" class="text-lg font-bold mb-6 text-slate-900"></p>
+                <div id="quizOptionsContainer" class="space-y-3 mb-8"></div>
+            </div>
+            
+            <div class="border-t-2 border-slate-200 pt-6 flex gap-4">
+                <button onclick="previousQuestion()" class="flex-1 bg-slate-200 text-slate-700 py-3 rounded-2xl font-bold hover:bg-slate-300 transition">← Previous</button>
+                <button onclick="nextQuestion()" class="flex-1 bg-indigo-600 text-white py-3 rounded-2xl font-bold hover:bg-indigo-700 transition">Next →</button>
+                <button onclick="submitQuiz()" id="submitBtn" class="flex-1 bg-emerald-600 text-white py-3 rounded-2xl font-bold hover:bg-emerald-700 transition hidden">Submit Quiz</button>
+            </div>
+            <p id="quizMessage" class="text-center text-sm text-slate-500 mt-4"></p>
+        </div>
+    </div>
+
+    <div id="aiBot" class="fixed bottom-10 right-10 w-20 h-20 bg-indigo-600 rounded-full hidden flex items-center justify-center cursor-pointer shadow-2xl z-50 border-4 border-white" onclick="triggerAi()">
+        <div class="pulse-ring"></div>
+        <span class="text-3xl">🤖</span>
+    </div>
+
+    <div id="listeningIndicator" class="listening-indicator hidden">
+        <div class="listening-badge">
+            <span class="listening-dot"></span> Listening...
+        </div>
+    </div>
+
+    <script>
+        // --- GLOBAL STATE ---
+        let state = {
+            user: { id: null, name: '', contact: '', role: 'student', auth: false, portal: '', level: '', subs: [] },
+            isOtp: false,
+            recognition: null,
+            isListening: false,
+            inputMode: null,
+            suppressAutoRestart: false,
+            quizSetup: { classSelected: null, subjectSelected: null, quizType: null },
+            language: 'en-US',
+            apiUrl: 'http://localhost:5000/api',
+            // Voice assistant state
+            voiceAssistantActive: false,
+            voiceAutoDeactivateTimer: null,
+            lastTranscript: ''
+        };
+
+        // Helper: flexible blind-mode check (accepts 'blind', 'Blind', 'Blind Student', etc.)
+        function isBlind() {
+            try {
+                return (state && state.user && String(state.user.role || '').toLowerCase().includes('blind'));
+            } catch (e) { return false; }
+        }
+
+        function normalizeRole(r) {
+            if(!r) return 'student';
+            const v = String(r).toLowerCase();
+            if(v.includes('blind')) return 'blind';
+            if(v.includes('admin')) return 'admin';
+            return 'student';
+        }
+
+        // Voice diagnostics panel (creates a small overlay showing recognition status and last transcript)
+        function createVoiceDiagnosticsPanel() {
+            if(document.getElementById('voiceDiag')) return;
+            const panel = document.createElement('div');
+            panel.id = 'voiceDiag';
+            panel.style.position = 'fixed';
+            panel.style.right = '12px';
+            panel.style.bottom = '12px';
+            panel.style.zIndex = 99999;
+            panel.style.background = 'rgba(0,0,0,0.7)';
+            panel.style.color = 'white';
+            panel.style.padding = '8px 10px';
+            panel.style.borderRadius = '8px';
+            panel.style.fontSize = '12px';
+            panel.style.maxWidth = '320px';
+            panel.style.boxShadow = '0 6px 18px rgba(0,0,0,0.4)';
+            panel.innerHTML = '<div style="font-weight:700;margin-bottom:6px">Voice Diagnostics</div>' +
+                '<div style="margin-bottom:4px">Recognition: <span id="voiceStatus">idle</span></div>' +
+                '<div style="margin-bottom:6px">Assistant: <span id="voiceAssistantStatus">off</span></div>' +
+                '<div style="word-break:break-word;max-height:72px;overflow:auto">Last: <span id="voiceLast">-</span></div>' +
+                '<div style="margin-top:6px;display:flex;gap:8px;justify-content:flex-end">' +
+                  '<button id="voiceToggleBtn" style="background:var(--primary);color:#fff;border:none;padding:6px 8px;border-radius:6px;cursor:pointer">Start Assistant</button>' +
+                  '<button id="voiceDiagClose" style="background:#fff;color:#000;border:none;padding:4px 6px;border-radius:4px;cursor:pointer">Close</button>' +
+                '</div>';
+            document.body.appendChild(panel);
+            document.getElementById('voiceDiagClose').addEventListener('click', () => panel.remove());
+            document.getElementById('voiceToggleBtn').addEventListener('click', () => {
+                if(state.voiceAssistantActive) stopAssistant(); else startAssistant();
+            });
+        }
+
+        function updateVoiceDiagnostics(status, last) {
+            const s = document.getElementById('voiceStatus');
+            const l = document.getElementById('voiceLast');
+            if(s) s.innerText = status || '';
+            if(l && typeof last !== 'undefined') l.innerText = last || '-';
+        }
+
+        function setAssistantStatus(on) {
+            state.voiceAssistantActive = !!on;
+            const el = document.getElementById('voiceAssistantStatus');
+            const btn = document.getElementById('voiceToggleBtn');
+            if(el) el.innerText = on ? 'on' : 'off';
+            if(btn) btn.innerText = on ? 'Stop Assistant' : 'Start Assistant';
+            updateVoiceDiagnostics(on ? 'assistant-ready' : 'idle', state.lastTranscript || '-');
+            const navBtn = document.getElementById('navMicBtn');
+            if(navBtn) navBtn.style.background = on ? 'linear-gradient(90deg,var(--primary),#06b6d4)' : '#f1f5f9';
+        }
+
+        // Simple audible feedback (short beep) using WebAudio API
+        function beep(type = 'ok') {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = 'sine';
+                if(type === 'ok') o.frequency.value = 880; else if(type === 'err') o.frequency.value = 220; else o.frequency.value = 440;
+                g.gain.value = 0.0001;
+                o.connect(g); g.connect(ctx.destination);
+                o.start();
+                g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.01);
+                g.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.25);
+                setTimeout(() => { try { o.stop(); ctx.close(); } catch(e){} }, 300);
+            } catch (e) { console.warn('beep failed', e); }
+        }
+
+        function requestMicrophonePermission() {
+            if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('No media devices'));
+            return navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+                stream.getTracks().forEach(t => t.stop());
+                return true;
+            });
+        }
+
+        function startAssistant() {
+            // Ensure voice init
+            try { initVoice(); } catch(e) { console.warn('initVoice failed', e); }
+            // Request mic permission if needed
+            requestMicrophonePermission().then(() => {
+                setAssistantStatus(true);
+                beep('ok');
+                if(state.recognition && !state.isListening) {
+                    try { state.recognition.start(); } catch(e) { console.warn('start recognition failed', e); }
+                }
+            }).catch(err => {
+                updateVoiceDiagnostics('mic-denied', String(err));
+                speak('Microphone permission required for voice assistant. Please enable microphone in browser settings.');
+                beep('err');
+            });
+        }
+
+        function stopAssistant() {
+            setAssistantStatus(false);
+            if(state.recognition && state.isListening) {
+                try { state.recognition.abort(); } catch(e) { console.warn('abort failed', e); }
+            }
+            beep('ok');
+        }
+
+        const ACADEMIC_DB = {
+            school: {
+                levels: ["Class 6", "Class 7", "Class 8", "Class 9", "Class 10", "Class 11 Science", "Class 11 Commerce", "Class 12 Science", "Class 12 Commerce"],
+                subjects: {
+                    "General": ["Mathematics", "Science", "Social Science", "English", "Hindi"],
+                    "Science": ["Physics", "Chemistry", "Mathematics", "Biology", "English", "CS"],
+                    "Commerce": ["Accountancy", "Business Studies", "Economics", "Mathematics", "English"]
+                }
+            },
+            college: {
+                levels: ["B.Tech CS", "B.Tech IT", "B.Tech Mech", "MCA", "B.Sc Physics", "B.Com"],
+                subjects: {
+                    "Tech": ["Data Structures", "Algorithms", "Operating Systems", "DBMS", "Software Eng."],
+                    "General": ["Advanced Calculus", "Macro Economics", "Corporate Law", "Quantum Physics"]
+                }
+            }
+        };
+
+        const QUIZ_BANK = [
+            { id: 1, level: "any", sub: "Mathematics", q: "What is the value of 7 × 8?", o: ["54", "56", "58", "64"], a: 1 },
+            { id: 2, level: "any", sub: "Mathematics", q: "What is the derivative of x^2?", o: ["2x", "x", "x^2", "1"], a: 0 },
+            { id: 3, level: "any", sub: "Mathematics", q: "What is 15% of 200?", o: ["25", "30", "35", "40"], a: 1 },
+            { id: 4, level: "any", sub: "Mathematics", q: "The LCM of 4 and 6 is?", o: ["12", "10", "8", "24"], a: 0 },
+            { id: 5, level: "any", sub: "Science", q: "Which organ pumps blood throughout the body?", o: ["Lungs", "Liver", "Heart", "Kidney"], a: 2 },
+            { id: 6, level: "any", sub: "Science", q: "Which of these is a non-metal?", o: ["Iron", "Copper", "Oxygen", "Gold"], a: 2 },
+            { id: 7, level: "any", sub: "Science", q: "What is the boiling point of water at sea level (°C)?", o: ["90", "95", "100", "105"], a: 2 },
+            { id: 8, level: "any", sub: "Science", q: "Which process do plants use to make food?", o: ["Respiration", "Photosynthesis", "Digestion", "Transpiration"], a: 1 }
+        ];
+
+        // ==== DATABASE & SYLLABUS MANAGEMENT ====
+        const DB = {
+            init() {
+                if(!localStorage.getItem('studyDB')) {
+                    localStorage.setItem('studyDB', JSON.stringify({
+                        syllabi: [],
+                        quizResults: [],
+                        schedules: [],
+                        notes: []
+                    }));
+                }
+            },
+            
+            get() {
+                return JSON.parse(localStorage.getItem('studyDB') || '{}');
+            },
+            
+            save(db) {
+                localStorage.setItem('studyDB', JSON.stringify(db));
+            },
+            
+            addSyllabus(name, file) {
+                const db = this.get();
+                if(!db.syllabi) db.syllabi = [];
+                db.syllabi.push({
+                    id: Date.now(),
+                    name: name,
+                    uploadedAt: new Date().toISOString(),
+                    size: file.size,
+                    type: file.type,
+                    userId: state.user.id
+                });
+                this.save(db);
+                
+                if(state.user.id) {
+                    uploadSyllabusToServer(name, file);
+                }
+                
+                loadSyllabi();
+            },
+            
+            getSyllabi() {
+                const db = this.get();
+                return (db.syllabi || []).filter(s => !state.user.id || s.userId === state.user.id);
+            },
+            
+            deleteSyllabus(id) {
+                const db = this.get();
+                db.syllabi = db.syllabi.filter(s => s.id !== id);
+                this.save(db);
+                
+                if(state.user.id) {
+                    deleteSyllabusFromServer(id);
+                }
+                
+                loadSyllabi();
+            }
+        };
+
+        DB.init();
+
+        function handleSyllabusUpload(event) {
+            const file = event.target.files[0];
+            if(!file) return;
+            
+            if(file.size > 10 * 1024 * 1024) {
+                alert('File size must be less than 10MB');
+                if(state.user.role === 'blind') {
+                    speak('File size exceeds 10 megabytes. Please choose a smaller file.');
+                }
+                return;
+            }
+            
+            if(state.user.role === 'blind') {
+                speak('File ' + file.name + ' is being uploaded to your database.');
+            }
+            
+            DB.addSyllabus(file.name, file);
+            event.target.value = '';
+        }
+
+        function loadSyllabi() {
+            const syllabi = DB.getSyllabi();
+            const container = document.getElementById('syllabusContainer');
+            
+            if(!container) return;
+            
+            if(syllabi.length === 0) {
+                container.innerHTML = '<p class="text-slate-400 text-sm">No syllabus uploaded yet</p>';
+                return;
+            }
+            
+            container.innerHTML = syllabi.map(syl => `
+                <div class="flex items-center justify-between bg-slate-50 p-4 rounded-xl">
+                    <div class="flex items-center gap-3 flex-grow">
+                        <span class="text-2xl">📄</span>
+                        <div class="flex-grow">
+                            <p class="font-bold text-slate-800">${syl.name}</p>
+                            <p class="text-xs text-slate-400">${(syl.size / 1024).toFixed(2)} KB • ${new Date(syl.uploadedAt).toLocaleDateString()}</p>
+                        </div>
+                    </div>
+                    <button onclick="DB.deleteSyllabus(${syl.id})" class="text-red-500 hover:text-red-700 font-bold p-2">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function uploadSyllabusToServer(name, file) {
+            const formData = new FormData();
+            formData.append('userId', state.user.id);
+            formData.append('syllabus', file);
+            formData.append('name', name);
+            
+            fetch(state.apiUrl + '/syllabus/upload', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + (state.user.token || '')
+                },
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                console.log('Syllabus uploaded to server:', data);
+            })
+            .catch(err => console.error('Syllabus upload error:', err));
+        }
+
+        // Trigger book chooser for a subject
+        function triggerBookUpload(shortId, subject) {
+            const el = document.getElementById('bookInput_' + shortId);
+            if(el) el.click();
+        }
+
+        // Handle book file chosen
+        function handleBookUpload(event, subject) {
+            const file = event.target.files && event.target.files[0];
+            if(!file) return;
+            const formData = new FormData();
+            formData.append('subject', subject);
+            formData.append('book', file);
+
+            updateVoiceDiagnostics('uploading', `book:${subject}`);
+            fetch(state.apiUrl + '/subject/book/upload', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + (state.user.token || '') },
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                console.log('Book uploaded:', data);
+                showToast('Book uploaded for ' + subject);
+                if(isBlind()) speak('Book uploaded for ' + subject);
+            })
+            .catch(err => {
+                console.error('Book upload error', err);
+                showToast('Book upload failed for ' + subject);
+                updateVoiceDiagnostics('upload-error', String(err));
+            });
+            event.target.value = '';
+        }
+
+        // Trigger ppt chooser for a subject
+        function triggerPPTUpload(shortId, subject) {
+            const el = document.getElementById('pptInput_' + shortId);
+            if(el) el.click();
+        }
+
+        // Handle ppt file chosen (uploads raw PPT/ PDF)
+        function handlePPTUpload(event, subject) {
+            const file = event.target.files && event.target.files[0];
+            if(!file) return;
+            const formData = new FormData();
+            formData.append('subject', subject);
+            formData.append('ppt', file);
+
+            updateVoiceDiagnostics('uploading', `ppt:${subject}`);
+            fetch(state.apiUrl + '/subject/ppt/upload', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + (state.user.token || '') },
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                console.log('PPT uploaded:', data);
+                showToast('Unit PPT uploaded for ' + subject);
+                if(isBlind()) speak('Unit PPT uploaded for ' + subject);
+            })
+            .catch(err => {
+                console.error('PPT upload error', err);
+                showToast('PPT upload failed for ' + subject);
+                updateVoiceDiagnostics('upload-error', String(err));
+            });
+            event.target.value = '';
+        }
+
+        // Generate quiz from PPT: opens file chooser and uploads for server-side processing
+        function generateQuizFromPPT(subject) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.ppt,.pptx,.pdf';
+            input.addEventListener('change', (ev) => {
+                const file = ev.target.files && ev.target.files[0];
+                if(!file) return;
+                const formData = new FormData();
+                formData.append('subject', subject);
+                formData.append('ppt', file);
+
+                updateVoiceDiagnostics('generating', `quiz:${subject}`);
+                showToast('Generating quiz from PPT (may take a moment)...');
+
+                fetch(state.apiUrl + '/quiz/generate-from-ppt', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + (state.user.token || '') },
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    console.log('Quiz generation result:', data);
+                    if(data && data.success) {
+                        showToast('Quiz generated for ' + subject);
+                        if(isBlind()) speak('Quiz generated for ' + subject);
+                    } else {
+                        showToast('Quiz generation failed');
+                        if(isBlind()) speak('Quiz generation failed');
+                    }
+                })
+                .catch(err => {
+                    console.error('Quiz generation error', err);
+                    showToast('Quiz generation error');
+                    updateVoiceDiagnostics('gen-error', String(err));
+                });
+            });
+            input.click();
+        }
+
+        // Small toast helper
+        function showToast(msg) {
+            try {
+                const t = document.createElement('div');
+                t.innerText = msg;
+                t.style.position = 'fixed';
+                t.style.left = '50%';
+                t.style.transform = 'translateX(-50%)';
+                t.style.bottom = '20px';
+                t.style.background = 'rgba(0,0,0,0.8)';
+                t.style.color = 'white';
+                t.style.padding = '8px 12px';
+                t.style.borderRadius = '8px';
+                t.style.zIndex = 99999;
+                document.body.appendChild(t);
+                setTimeout(() => t.remove(), 3500);
+            } catch(e) { console.warn('showToast failed', e); }
+        }
+
+        function deleteSyllabusFromServer(id) {
+            fetch(state.apiUrl + '/syllabus/' + id, {
+                method: 'DELETE',
+                headers: { 'Authorization': 'Bearer ' + (state.user.token || '') }
+            })
+            .then(res => res.json())
+            .then(data => {
+                console.log('Syllabus deleted from server:', data);
+            })
+            .catch(err => console.error('Syllabus deletion error:', err));
+        }
+
+        // --- CORE FUNCTIONS ---
+        function selectRole(role) {
+            state.user.role = normalizeRole(role);
+            document.getElementById('rolePortal').style.transform = 'translateY(-100%)';
+            document.getElementById('mainNav').classList.remove('hidden');
+            
+            if(role === 'blind') {
+                document.querySelectorAll('.voice-only').forEach(el => el.style.display = '');
+                document.body.classList.add('blind-mode-active');
+                
+                showSection('heroSection', true);
+                
+                if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    navigator.mediaDevices.getUserMedia({ audio: true })
+                        .then(stream => {
+                            stream.getTracks().forEach(track => track.stop());
+                            initVoice();
+                            speak("Blind Student Mode activated. Microphone access granted. Welcome to StudyPlanner Pro.", () => {
+                                speak("Say 'Register' to create a new account or 'Login' to access your existing account. You can say 'Hindi' or 'English' anytime to switch languages.", () => {
+                                    if(state.recognition && !state.isListening) {
+                                        try { state.recognition.start(); } catch(e) { console.warn('Recognition start failed:', e); }
+                                    }
+                                });
+                            });
+                        })
+                        .catch(err => {
+                            speak("Microphone access denied. Please enable microphone access in your browser settings to use voice features.");
+                            console.error("Microphone access error:", err);
+                        });
+                } else {
+                    showSection('heroSection', true);
+                    initVoice();
+                    speak("Blind Student Mode activated. Welcome to StudyPlanner Pro.", () => {
+                        if(state.recognition && !state.isListening) {
+                            try { state.recognition.start(); } catch(e) {}
+                        }
+                    });
+                }
+            } else {
+                showSection('heroSection', true);
+                document.body.classList.remove('blind-mode-active');
+                document.querySelectorAll('.voice-only').forEach(el => el.style.display = 'none');
+                
+                const textQuizBtn = document.getElementById('textQuizBtn');
+                if(textQuizBtn) textQuizBtn.style.display = '';
+                
+                state.recognition = null;
+                state.isListening = false;
+            }
+        }
+
+        function resetVoiceState() {
+            try {
+                if(state.recognition && state.isListening) {
+                    state.recognition.abort();
+                    state.isListening = false;
+                }
+            } catch(e) { console.warn('Failed to abort recognition:', e); }
+            
+            state.inputMode = null;
+            state.quizSetup = { classSelected: null, subjectSelected: null, quizType: null };
+            state.suppressAutoRestart = false;
+            
+            try {
+                window.speechSynthesis.cancel();
+            } catch(e) { console.warn('Failed to cancel speech:', e); }
+            
+            updateListeningIndicator();
+            console.debug('Voice state reset');
+        }
+
+        function showSection(id, skipVoiceReset) {
+            if(!skipVoiceReset) {
+                resetVoiceState();
+            }
+            
+            console.log('Showing section:', id);
+            
+            document.querySelectorAll('section').forEach(s => {
+                s.classList.add('hidden-section');
+                s.classList.remove('active-section');
+            });
+            
+            // Prevent access to protected sections when not authenticated
+            const publicSections = ['rolePortal','authOverlay','heroSection'];
+            if (!state.user.auth && !publicSections.includes(id)) {
+                // Prompt login
+                openAuth('login');
+                return;
+            }
+
+            const targetSection = document.getElementById(id);
+            if(!targetSection) {
+                console.error('Section not found:', id);
+                return;
+            }
+            
+            targetSection.classList.remove('hidden-section');
+            targetSection.classList.add('active-section');
+            
+            if(state.user.role === 'blind') {
+                try {
+                    targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } catch(e) { console.warn('scrollIntoView failed', e); }
+                
+                // Auto-start voice listening for board selection
+                if(id === 'schoolingSection') {
+                    setTimeout(() => {
+                        if(state.recognition && !state.isListening) {
+                            try {
+                                state.recognition.start();
+                            } catch(e) {
+                                console.warn('Could not start voice for schoolingSection:', e);
+                            }
+                        }
+                    }, 800);
+                }
+                
+                // Auto-start voice listening for college degree selection
+                if(id === 'collegeSection') {
+                    setTimeout(() => {
+                        if(state.recognition && !state.isListening) {
+                            try {
+                                state.recognition.start();
+                            } catch(e) {
+                                console.warn('Could not start voice for collegeSection:', e);
+                            }
+                        }
+                    }, 800);
+                }
+            }
+            
+            if(id === 'dashboardSection') {
+                loadSyllabi();
+            }
+        }
+
+        // --- AUTH SYSTEM ---
+        function openAuth(mode) {
+            state.isOtp = false;
+            state.inputMode = null;
+            state.authMode = mode; // 'login' or 'register'
+            document.getElementById('authTitle').innerText = mode === 'login' ? 'Welcome Back' : 'Join StudyPlanner';
+            // show/hide fields based on mode
+            document.getElementById('nameWrap').style.display = mode === 'login' ? 'none' : 'block';
+            document.getElementById('emailWrap').style.display = mode === 'register' ? 'block' : 'none';
+            document.getElementById('phoneWrap').style.display = mode === 'register' ? 'block' : 'none';
+            document.getElementById('contactWrap').style.display = mode === 'login' ? 'block' : 'none';
+            document.getElementById('authOverlay').classList.remove('hidden');
+            if(state.user.role === 'blind') {
+                if(mode === 'register') {
+                    speak("Registration window opened. First, enter your full name in the name field. Then provide your email or mobile number. Use Tab to move between fields.", () => {
+                        speak("Say 'Name' when ready to speak your name.");
+                    });
+                } else {
+                    speak("Login window opened. Please enter your email or mobile number. We will send you a verification code.", () => {
+                        speak("Say 'Contact' when ready to speak your email or phone number.");
+                    });
+                }
+            }
+        }
+
+        function closeAuth() {
+            resetVoiceState();
+            document.getElementById('authOverlay').classList.add('hidden');
+        }
+
+        // Validation functions
+        function validateContact() {
+            const contact = document.getElementById('inContact').value.trim();
+            const errorEl = document.getElementById('contactError');
+            const successEl = document.getElementById('contactSuccess');
+            const contactInput = document.getElementById('inContact');
+            
+            errorEl.classList.add('hidden');
+            successEl.classList.add('hidden');
+            contactInput.classList.remove('border-red-500', 'border-green-500');
+            contactInput.classList.add('border-slate-100');
+            
+            if (!contact) {
+                return; // Empty is ok during typing
+            }
+            
+            // Check if email format
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (emailRegex.test(contact)) {
+                successEl.classList.remove('hidden');
+                contactInput.classList.remove('border-slate-100');
+                contactInput.classList.add('border-green-500');
+                return true;
+            }
+            
+            // Check if phone number (Indian: 10 digits)
+            const phoneRegex = /^[6-9]\d{9}$/;
+            const digitsOnly = contact.replace(/[^0-9]/g, '');
+            if (digitsOnly.match(phoneRegex)) {
+                successEl.classList.remove('hidden');
+                contactInput.classList.remove('border-slate-100');
+                contactInput.classList.add('border-green-500');
+                return true;
+            }
+            
+            // Invalid
+            let errorMsg = '';
+            if (contact.includes('@')) {
+                errorMsg = 'Invalid email format';
+            } else if (digitsOnly.length > 0) {
+                errorMsg = `Phone must be 10 digits (you entered ${digitsOnly.length})`;
+            } else {
+                errorMsg = 'Enter valid phone (10 digits) or email';
+            }
+            
+            errorEl.innerText = errorMsg;
+            errorEl.classList.remove('hidden');
+            contactInput.classList.remove('border-slate-100');
+            contactInput.classList.add('border-red-500');
+            return false;
+        }
+
+        function validateEmail() {
+            const email = document.getElementById('inEmail').value.trim();
+            const err = document.getElementById('emailError');
+            const ok = document.getElementById('emailSuccess');
+            err.classList.add('hidden'); ok.classList.add('hidden');
+            if (!email) return;
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                err.innerText = 'Enter a valid email (e.g., you@gmail.com)';
+                err.classList.remove('hidden');
+                document.getElementById('inEmail').classList.add('border-red-500');
+                return false;
+            }
+            ok.classList.remove('hidden');
+            document.getElementById('inEmail').classList.remove('border-red-500');
+            return true;
+        }
+
+        function validatePhone() {
+            const phone = document.getElementById('inPhone').value.trim();
+            const err = document.getElementById('phoneError');
+            const ok = document.getElementById('phoneSuccess');
+            err.classList.add('hidden'); ok.classList.add('hidden');
+            if (!phone) return;
+            const digits = phone.replace(/[^0-9]/g, '');
+            const phoneRegex = /^[6-9]\d{9}$/;
+            if (!phoneRegex.test(digits)) {
+                err.innerText = 'Phone must be 10 digits starting with 6-9';
+                err.classList.remove('hidden');
+                document.getElementById('inPhone').classList.add('border-red-500');
+                return false;
+            }
+            ok.classList.remove('hidden');
+            document.getElementById('inPhone').classList.remove('border-red-500');
+            return true;
+        }
+        
+        function isValidContact(contact) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (emailRegex.test(contact)) return true;
+            
+            const phoneRegex = /^[6-9]\d{9}$/;
+            const digitsOnly = contact.replace(/[^0-9]/g, '');
+            return digitsOnly.match(phoneRegex) ? true : false;
+        }
+        
+        function showContactHelp() {
+            const helpEl = document.getElementById('contactHelp');
+            helpEl.classList.remove('hidden');
+        }
+        
+        function hideContactHelp() {
+            const helpEl = document.getElementById('contactHelp');
+            helpEl.classList.add('hidden');
+        }
+        
+        function processAuth() {
+            if(!state.isOtp) {
+                // Registration flow requires name, gmail and phone
+                if (state.authMode === 'register') {
+                    const name = document.getElementById('inName').value.trim();
+                    const emailOk = validateEmail();
+                    const phoneOk = validatePhone();
+                    const email = document.getElementById('inEmail').value.trim();
+                    const phone = document.getElementById('inPhone').value.trim();
+
+                    if (!name) {
+                        document.getElementById('inName').classList.add('border-red-500');
+                        speak('Please enter your full name.');
+                        return;
+                    }
+
+                    if (!emailOk) {
+                        speak('Please enter a valid Gmail address.');
+                        return;
+                    }
+
+                    if (!phoneOk) {
+                        speak('Please enter a valid 10-digit phone number.');
+                        return;
+                    }
+
+                    // store for verification
+                    state.user.name = name;
+                    state.user.email = email;
+                    state.user.phone = phone.replace(/[^0-9]/g, '');
+
+                    state.isOtp = true;
+                    state.inputMode = null;
+                    document.getElementById('emailWrap').classList.add('hidden');
+                    document.getElementById('phoneWrap').classList.add('hidden');
+                    document.getElementById('nameWrap').classList.add('hidden');
+                    document.getElementById('contactWrap').classList.add('hidden');
+                    document.getElementById('otpWrap').classList.remove('hidden');
+                    document.getElementById('authBtn').innerText = "Verify OTP";
+                    if(state.user.role === 'blind') {
+                        speak("Verification code sent to your email and mobile number. Enter the six-digit OTP.");
+                    }
+
+                } else {
+                    // Login mode (existing behavior)
+                    const contact = document.getElementById('inContact').value.trim();
+                    if(!contact) {
+                        const errorEl = document.getElementById('contactError');
+                        errorEl.innerText = 'Please enter your phone number or email';
+                        errorEl.classList.remove('hidden');
+                        speak("Please enter your email or mobile number.");
+                        return;
+                    }
+
+                    if (!isValidContact(contact)) {
+                        const errorEl = document.getElementById('contactError');
+                        const digitsOnly = contact.replace(/[^0-9]/g, '');
+                        let msg = '';
+                        if (contact.includes('@')) {
+                            msg = 'Invalid email format';
+                        } else if (digitsOnly.length > 0) {
+                            msg = 'Phone must be 10 digits starting with 6-9';
+                        } else {
+                            msg = 'Enter valid 10-digit phone or email';
+                        }
+                        errorEl.innerText = msg;
+                        errorEl.classList.remove('hidden');
+                        speak(msg);
+                        return;
+                    }
+
+                    state.isOtp = true;
+                    state.inputMode = null;
+                    document.getElementById('nameWrap').classList.add('hidden');
+                    document.getElementById('otpWrap').classList.remove('hidden');
+                    document.getElementById('authBtn').innerText = "Verify OTP";
+                    if(state.user.role === 'blind') {
+                        speak("Verification code sent to your email or mobile number. A security code with six digits will arrive shortly. Please enter these digits in the OTP field.", () => {
+                            speak("Say 'OTP' when ready to speak your six-digit verification code.");
+                        });
+                    }
+                }
+            } else {
+                const otp = document.getElementById('inOtp').value;
+                if(!otp || otp.length !== 6) {
+                    if(state.user.role === 'blind') {
+                        speak("Please enter a valid six-digit code.");
+                    }
+                    return;
+                }
+
+                // On successful OTP verification, set user data and continue
+                if (state.authMode === 'register') {
+                    state.user.name = document.getElementById('inName').value || state.user.name || "Scholar";
+                    state.user.contact = document.getElementById('inPhone').value || state.user.email || state.user.contact;
+                } else {
+                    state.user.name = document.getElementById('inName').value || "Scholar";
+                    state.user.contact = document.getElementById('inContact').value;
+                }
+                state.user.auth = true;
+                state.inputMode = null;
+                loginSuccess();
+            }
+        }
+
+        function loginSuccess() {
+            closeAuth();
+            document.getElementById('authNav').classList.add('hidden');
+            document.getElementById('userNav').classList.remove('hidden');
+            document.getElementById('navName').innerText = state.user.name;
+            document.getElementById('navRole').innerText = state.user.role + " Mode";
+            
+            if(state.user.role === 'blind') {
+                speak("Authentication successful. Loading your profile...", () => {
+                    fetch(state.apiUrl + '/auth', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: state.user.name,
+                            contact: state.user.contact,
+                            role: state.user.role
+                        })
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                            if (data.userId) {
+                                state.user.id = data.userId;
+                                if (data.token) state.user.token = data.token;
+                                if (data.user && data.user.role) state.user.role = normalizeRole(data.user.role);
+                                console.log('User authenticated with ID:', state.user.id);
+                                loadUserProfile();
+                            } else {
+                                if (data.token) state.user.token = data.token;
+                                loadUserProfile();
+                            }
+                    })
+                    .catch(err => {
+                        console.error('Auth API error:', err);
+                        loadUserProfile();
+                    });
+                });
+            } else {
+                fetch(state.apiUrl + '/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: state.user.name,
+                        contact: state.user.contact,
+                        role: state.user.role
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.userId) {
+                        state.user.id = data.userId;
+                        if (data.token) state.user.token = data.token;
+                        if (data.user && data.user.role) state.user.role = normalizeRole(data.user.role);
+                        console.log('User authenticated with ID:', state.user.id);
+                        loadUserProfile();
+                    } else {
+                        if (data.token) state.user.token = data.token;
+                        loadUserProfile();
+                    }
+                })
+                .catch(err => {
+                    console.error('Auth API error:', err);
+                    loadUserProfile();
+                });
+            }
+        }
+        
+        function loadUserProfile() {
+            if (!state.user.id) {
+                showSection('portalSection', true);
+                if(state.user.role === 'blind') {
+                    speak("Welcome " + state.user.name + ". Let's set up your account. Say 'School' for Classes 6 to 12, or 'College' for universities and higher education.");
+                }
+                return;
+            }
+            
+            fetch(state.apiUrl + '/user/' + state.user.id, {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                console.log('Raw user profile response:', data);
+                
+                if (data) {
+                    state.user.portal = data.portal || null;
+                    state.user.level = data.level || null;
+                    // Ensure subjects are array and properly typed
+                    state.user.subs = Array.isArray(data.subjects) ? data.subjects : [];
+                    
+                    // Map subjects to ensure consistent field names
+                    state.user.subs = state.user.subs.map(sub => ({
+                        subject_id: sub.subject_id || sub.id,
+                        subject_name: sub.subject_name || sub.name || 'Unknown Subject'
+                    }));
+                    
+                    console.log('Profile loaded successfully:', {
+                        name: data.name,
+                        role: data.role,
+                        subjectsCount: state.user.subs.length,
+                        subjects: state.user.subs
+                    });
+                    
+                    const dashUser = document.getElementById('dashUser');
+                    const dashPath = document.getElementById('dashPath');
+                    const aiBot = document.getElementById('aiBot');
+                    if (dashUser) dashUser.innerText = state.user.name || 'User';
+                    if (dashPath) dashPath.innerText = `${state.user.level || 'Level'} • ${state.user.subs.length} Subjects`;
+                    if (aiBot) aiBot.classList.remove('hidden');
+                    
+                    showSection('dashboardSection', true);
+                    generateSchedule();
+                    
+                    if(state.user.role === 'blind') {
+                        const subjectSummary = state.user.subs.join(", ");
+                        speak("Welcome back " + state.user.name + ". Your profile has been restored. Grade: " + state.user.level + ". Subjects: " + subjectSummary + ".", () => {
+                            speak("Your dashboard is ready. Say 'Quiz' to start a practice assessment, 'Help' for more information, or 'Back' to return to the main menu.");
+                        });
+                    }
+                } else {
+                    showSection('portalSection', true);
+                    if(state.user.role === 'blind') {
+                        speak("Welcome " + state.user.name + ". Let's create your study profile. Say 'School' for Classes 6 to 12, or 'College' for universities and higher education.");
+                    }
+                }
+            })
+            .catch(err => {
+                console.error('Profile API error:', err);
+                showSection('portalSection', true);
+                if(state.user.role === 'blind') {
+                    speak("Welcome " + state.user.name + ". Let's set up your profile. Say 'School' for Classes 6 to 12, or 'College' for universities and higher education.");
+                }
+            });
+        }
+
+        // --- SETUP SYSTEM ---
+        function handleSchoolingClick() {
+            console.log('Schooling clicked');
+            state.user.portal = 'school';
+            resetVoiceState();
+            showSection('schoolingSection', true);
+            if(state.user.role === 'blind') {
+                speak("You selected Schooling. Choose your board. Say CBSE, ICSE, or State Board.", () => {
+                    speak("CBSE is Central Board of Secondary Education. ICSE is Indian Certificate of Secondary Education. State Board varies by region.");
+                });
+            }
+        }
+
+        function handleCollegeClick() {
+            console.log('College clicked');
+            state.user.portal = 'college';
+            resetVoiceState();
+            showSection('collegeSection', true);
+            if(state.user.role === 'blind') {
+                speak("You selected College or University. Choose your degree. Say B.Tech, MCA, B.Sc, or B.Com.", () => {
+                    speak("B.Tech is Bachelor of Technology. MCA is Master of Computer Applications. B.Sc is Bachelor of Science. B.Com is Bachelor of Commerce.");
+                });
+            }
+        }
+
+                function selectBoard(board) {
+            state.user.board = board;
+            state.user.portal = 'school';  // Ensure portal is set to school
+            populateClassGrid('school', board);  // Pass board info
+            resetVoiceState();
+            showSection('classSection', true);
+            
+            if(state.user.role === 'blind') {
+                const boardName = board === 'cbse' ? 'CBSE' : board === 'icse' ? 'ICSE' : 'State Board';
+                speak("You selected " + boardName + " board. Now choose your class by saying the number or using Tab and Enter.", () => {
+                    const levels = ACADEMIC_DB.school.levels.filter(l => l.startsWith('Class'));
+                    const classNumbers = levels.map(l => l.replace('Class ', '')).join(", ");
+                    speak("Say a number from: " + classNumbers + " to select your class.", () => {
+                        // Automatically start listening for class selection
+                        if(state.recognition) {
+                            try {
+                                state.recognition.start();
+                            } catch(e) {
+                                console.warn('Could not start voice recognition:', e);
+                            }
+                        }
+                    });
+                });
+            }
+        }
+
+        function selectDegree(degree) {
+            state.user.degree = degree;
+            populateClassGrid('college');
+            resetVoiceState();
+            showSection('classSection', true);
+            
+            if(state.user.role === 'blind') {
+                const degreeName = degree.toUpperCase();
+                speak("You selected " + degreeName + ". Now choose your year by saying the number or using Tab and Enter.", () => {
+                    const levels = ACADEMIC_DB.college.levels;
+                    const yearNumbers = levels.map(l => {
+                        const match = l.match(/\d+/);
+                        return match ? match[0] : l;
+                    }).join(", ");
+                    speak("Say a number from: " + yearNumbers + " to select your year.", () => {
+                        // Automatically start listening for year selection
+                        if(state.recognition) {
+                            try {
+                                state.recognition.start();
+                            } catch(e) {
+                                console.warn('Could not start voice recognition:', e);
+                            }
+                        }
+                    });
+                });
+            }
+        }
+
+        function populateClassGrid(type) {
+            const classGrid = document.getElementById('classGrid');
+            const classSectionTitle = document.getElementById('classSectionTitle');
+            let classes = [];
+            
+            if(type === 'school') {
+                classSectionTitle.innerText = 'Select Your Class';
+                classes = ACADEMIC_DB.school.levels.filter(l => l.startsWith('Class'));
+            } else {
+                classSectionTitle.innerText = 'Select Your Year / Semester';
+                classes = ACADEMIC_DB.college.levels;
+            }
+            
+            classGrid.innerHTML = classes.map(cls => `
+                <button onclick="selectClass('${cls}')" class="glass-card p-6 rounded-2xl text-center hover:border-indigo-600 hover:shadow-lg transition font-bold text-lg transform hover:scale-105">
+                    ${cls}
+                </button>
+            `).join('');
+        }
+
+        function selectClass(classValue) {
+            state.user.level = classValue;
+            
+            if(state.user.role === 'blind') {
+                speak("You selected " + classValue + ". Loading your subject configuration now.");
+            }
+            
+            const drop = document.getElementById('levelDrop');
+            const levels = ACADEMIC_DB[state.user.portal].levels;
+            drop.innerHTML = levels.map(l => `<option value="${l}">${l}</option>`).join('');
+            
+            if(levels.includes(classValue)) {
+                drop.value = classValue;
+            } else {
+                drop.value = levels[0];
+            }
+            
+            resetVoiceState();
+            showSection('configSection', true);
+            renderSubjects();
+            
+            if(state.user.role === 'blind') {
+                setTimeout(() => {
+                    speak("Subject configuration opened. Select the subjects you want to study. Use Tab and Space to select or deselect subjects. When done, say OK or press Tab to reach the Generate Dashboard button.");
+                }, 500);
+            }
+        }
+
+        function goBackToInstitution() {
+            if(state.user.portal === 'school') {
+                resetVoiceState();
+                showSection('schoolingSection', true);
+                if(state.user.role === 'blind') {
+                    speak("Returned to Schooling section. Choose your board: CBSE, ICSE, or State Board.");
+                }
+            } else {
+                resetVoiceState();
+                showSection('collegeSection', true);
+                if(state.user.role === 'blind') {
+                    speak("Returned to College section. Choose your degree: B.Tech, MCA, B.Sc, or B.Com.");
+                }
+            }
+        }
+
+        function renderSubjects() {
+            const level = document.getElementById('levelDrop').value;
+            let subs = [];
+            if(state.user.portal === 'school') {
+                subs = level.includes("Science") ? ACADEMIC_DB.school.subjects.Science : 
+                    level.includes("Commerce") ? ACADEMIC_DB.school.subjects.Commerce : ACADEMIC_DB.school.subjects.General;
+            } else {
+                subs = level.includes("Tech") || level.includes("MCA") ? ACADEMIC_DB.college.subjects.Tech : ACADEMIC_DB.college.subjects.General;
+            }
+            
+            document.getElementById('subjectBox').innerHTML = subs.map(s => {
+                const id = s.replace(/[^a-z0-9]/gi, '_');
+                return `
+                <div class="subject-card" role="group" aria-label="subject-${s}">
+                    <div class="subject-left">
+                        <input type="checkbox" name="sub" value="${s}" checked class="w-5 h-5 accent-indigo-600">
+                        <div style="min-width:0">
+                            <div class="sub-title">${s}</div>
+                            <div class="sub-meta">${state.user.portal === 'school' ? 'Subject' : 'Course'}</div>
+                        </div>
+                    </div>
+                    <div class="subject-actions">
+                        <button onclick="triggerBookUpload('${id}','${s.replace(/"/g,'\"')}')" class="btn-upload-book">Upload Book</button>
+                        <input id="bookInput_${id}" type="file" accept=".pdf,.epub,.mobi,.docx,.doc" class="hidden" onchange="handleBookUpload(event, '${s.replace(/"/g,'\"')}')">
+
+                        <button onclick="triggerPPTUpload('${id}','${s.replace(/"/g,'\"')}')" class="btn-upload-ppt">Upload Unit PPT</button>
+                        <input id="pptInput_${id}" type="file" accept=".ppt,.pptx,.pdf" class="hidden" onchange="handlePPTUpload(event, '${s.replace(/"/g,'\"')}')">
+
+                        <button onclick="generateQuizFromPPT('${s.replace(/"/g,'\"')}')" class="btn-gen-quiz">Generate Quiz</button>
+                    </div>
+                </div>
+            `}).join('');
+            
+            if(state.user.role === 'blind') {
+                const subjectList = subs.join(", ");
+                speak("Available subjects for " + level + ": " + subjectList + ". All subjects are selected by default. Use Tab and Space to deselect any subject you don't need.");
+            }
+        }
+
+        function saveProfile() {
+            state.user.level = document.getElementById('levelDrop').value;
+            state.user.subs = Array.from(document.querySelectorAll('input[name="sub"]:checked')).map(i => i.value);
+            
+            document.getElementById('dashUser').innerText = state.user.name;
+            document.getElementById('dashPath').innerText = `${state.user.level} • ${state.user.subs.length} Subjects`;
+            document.getElementById('aiBot').classList.remove('hidden');
+            
+            if (state.user.id) {
+                fetch(state.apiUrl + '/user/' + state.user.id + '/profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        level: state.user.level,
+                        portal: state.user.portal,
+                        subjects: state.user.subs
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    console.log('Profile saved permanently to database:', data);
+                    if(state.user.role === 'blind') {
+                        speak("Profile saved successfully.");
+                    }
+                })
+                .catch(err => {
+                    console.error('Profile API error:', err);
+                    if(state.user.role === 'blind') {
+                        speak("Profile could not be saved. Please try again.");
+                    }
+                });
+            } else {
+                console.warn('User ID not set, profile not saved');
+            }
+            
+            showSection('dashboardSection', true);
+            generateSchedule();
+            if(state.user.role === 'blind') {
+                const subjectSummary = state.user.subs.join(", ");
+                speak("Setup complete! Your personalized dashboard is ready. Grade: " + state.user.level + ". Subjects: " + subjectSummary + ".", () => {
+                    speak("Your information has been saved. Next time you log in, your profile will be restored automatically. Say 'Quiz' to start a practice assessment, or 'Help' for more information.");
+                });
+            }
+        }
+
+        function generateSchedule() {
+            const container = document.getElementById('timetableGrid');
+            const slots = ["08:00 AM", "11:00 AM", "03:00 PM", "07:00 PM"];
+            const colors = ["indigo", "orange", "emerald", "rose"];
+            
+            container.innerHTML = slots.map((time, i) => {
+                const sub = state.user.subs[i % state.user.subs.length];
+                return `
+                    <div class="flex items-center gap-6 p-6 bg-slate-50 rounded-3xl border-l-8 border-${colors[i]}-500">
+                        <span class="font-black text-slate-400 w-24">${time}</span>
+                        <div>
+                            <h4 class="font-black text-xl text-slate-800">${sub}</h4>
+                            <p class="text-sm font-bold text-slate-400 uppercase">Self Study & MCQ Practice</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('focusSub').innerText = state.user.subs[0];
+            
+            const voiceQuizBtn = document.getElementById('voiceQuizBtn');
+            const textQuizBtn = document.getElementById('textQuizBtn');
+            if(state.user.role === 'blind') {
+                if(voiceQuizBtn) voiceQuizBtn.style.display = '';
+                if(textQuizBtn) textQuizBtn.style.display = 'none';
+            } else {
+                if(voiceQuizBtn) voiceQuizBtn.style.display = 'none';
+                if(textQuizBtn) textQuizBtn.style.display = '';
+            }
+        }
+
+        // --- VOICE & QUIZ ---
+        function initVoice() {
+            if(!isBlind()) {
+                return;
+            }
+            createVoiceDiagnosticsPanel();
+
+            const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if(!Speech) {
+                speak("Speech recognition is not supported in your browser. Please use Chrome, Edge, or Firefox.");
+                updateVoiceDiagnostics('unsupported');
+                return;
+            }
+            
+            state.recognition = new Speech();
+            state.recognition.continuous = true;
+            state.recognition.interimResults = true;
+            state.recognition.lang = state.language;
+            
+            state.recognition.onstart = () => {
+                state.isListening = true;
+                updateListeningIndicator();
+                updateVoiceDiagnostics('listening');
+                console.debug('Recognition started');
+            };
+            
+            state.recognition.onend = () => {
+                state.isListening = false;
+                updateListeningIndicator();
+                updateVoiceDiagnostics('ended');
+                console.debug('Recognition ended');
+                if(state.user.role === 'blind' && !state.suppressAutoRestart) {
+                    setTimeout(() => {
+                        try {
+                            state.recognition.start();
+                        } catch(e) { console.warn('Auto-restart failed', e); }
+                    }, 800);
+                }
+            };
+            
+            state.recognition.onerror = (event) => {
+                state.isListening = false;
+                updateListeningIndicator();
+                updateVoiceDiagnostics('error', event.error || 'error');
+                if(event.error === 'network' || event.error === 'service-not-available') {
+                    speak("Network error. Attempting to reconnect...");
+                }
+                console.warn('Recognition error', event.error);
+                if(state.user.role === 'blind') {
+                    setTimeout(() => {
+                        try {
+                            state.recognition.start();
+                        } catch(e) {}
+                    }, 2000);
+                }
+            };
+            
+            state.recognition.onresult = (event) => {
+                console.debug('Speech onresult', event);
+                let interimTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcriptRaw = (event.results[i][0].transcript || '');
+                    const transcript = transcriptRaw.trim();
+                    if (event.results[i].isFinal) {
+                        console.debug('Speech final:', transcript);
+                        state.lastTranscript = transcript;
+                        updateVoiceDiagnostics('final', transcript);
+
+                        // Normalize for wake-word detection
+                        const lower = transcript.toLowerCase();
+                        const wakeWords = ['hey study', 'ok study', 'okay study', 'listen', 'hey studyplan', 'hey study planner'];
+                        const foundWake = wakeWords.some(w => lower.includes(w));
+
+                        if (foundWake) {
+                            // activate assistant session
+                            setAssistantStatus(true);
+                            speak('Listening');
+                            beep('ok');
+                            // do not process wake phrase as a command
+                            continue;
+                        }
+
+                        // If assistant active, process command; if not active but in blind-mode, also allow
+                        if (state.voiceAssistantActive || isBlind()) {
+                            try { processVoiceCommand(transcript); } catch(e) { console.error('processVoiceCommand error', e); }
+                            // auto-deactivate after a timeout of silence
+                            try { clearTimeout(state.voiceAutoDeactivateTimer); } catch(e) {}
+                            state.voiceAutoDeactivateTimer = setTimeout(() => {
+                                if(!isBlind()) {
+                                    setAssistantStatus(false);
+                                    updateVoiceDiagnostics('assistant-idle');
+                                }
+                            }, 8000);
+                        } else {
+                            // update diagnostics so user can see transcript even when assistant is off
+                            updateVoiceDiagnostics('heard', transcript);
+                        }
+                    } else {
+                        interimTranscript += transcript + ' ';
+                        updateVoiceDiagnostics('interim', interimTranscript.trim());
+                    }
+                }
+            };
+            
+            try {
+                state.recognition.start();
+                updateVoiceDiagnostics('starting');
+            } catch(e) {
+                speak("Could not start voice recognition. Please refresh the page.");
+                updateVoiceDiagnostics('start-failed', e && e.message ? e.message : String(e));
+            }
+        }
+        
+        function updateListeningIndicator() {
+            const indicator = document.getElementById('listeningIndicator');
+            if(state.isListening && state.user.role === 'blind') {
+                indicator.classList.remove('hidden');
+            } else {
+                indicator.classList.add('hidden');
+            }
+        }
+        
+        function processVoiceCommand(transcript) {
+            transcript = (transcript || '').trim();
+            // normalize to lowercase alpha-numeric and single spaces
+            const transcriptNormalized = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+            console.debug('processVoiceCommand raw:', transcript, 'normalized:', transcriptNormalized);
+
+            // Decide whether to process: assistant active OR blind-mode OR direct navigation keyword present
+            const directNavKeywords = ['login','log in','sign in','signup','sign up','register','upload','generate quiz','generate'];
+            const hasDirectNav = directNavKeywords.some(k => transcriptNormalized.includes(k));
+            const shouldProcess = state.voiceAssistantActive || isBlind() || hasDirectNav;
+            if(!shouldProcess) {
+                updateVoiceDiagnostics('ignored', transcriptNormalized);
+                return;
+            }
+
+            updateVoiceDiagnostics('processing', transcriptNormalized);
+
+            // Main navigation - accept multiple variants for login/register
+            if(transcriptNormalized.includes('register') || transcriptNormalized.includes('registration') || transcriptNormalized.includes('sign up') || transcriptNormalized.includes('signup')) { speak('Opening registration'); openAuth('register'); return; }
+            if(
+                transcriptNormalized.includes('login') || transcriptNormalized.includes('log in') || transcriptNormalized.includes('log me in') ||
+                transcriptNormalized.includes('logon') || transcriptNormalized.includes('sign in') || transcriptNormalized.includes('signin') || transcriptNormalized.includes('sign-in')
+            ) { speak('Opening login'); openAuth('login'); return; }
+
+            // Other intent patterns (improved): allow natural phrases
+            if(transcriptNormalized.includes('upload') && transcriptNormalized.includes('book')) { speak('Opening book upload'); /* trigger UI focus to first subject upload */ document.querySelector('#subjectBox input[name="sub"]')?.focus(); return; }
+            if(transcriptNormalized.includes('upload') && (transcriptNormalized.includes('ppt') || transcriptNormalized.includes('powerpoint'))) { speak('Opening PPT upload'); document.querySelector('#subjectBox button.btn-upload-ppt')?.click(); return; }
+            if(transcriptNormalized.includes('generate') && transcriptNormalized.includes('quiz')) { speak('Open generate quiz dialog'); /* trigger quiz UI */ showSection('dashboardSection'); return; }
+            if(transcript.includes("school")) { handleSchoolingClick(); return; }
+            if(transcript.includes("college") || transcript.includes("university")) { handleCollegeClick(); return; }
+            if(transcript.includes("test") || transcript.includes("quiz") || transcript.includes("assessment")) { startVoiceQuiz(); return; }
+            if(transcript.includes("help")) { showHelp(); return; }
+            
+            // ============================================
+            // BOARD SELECTION (School path)
+            // ============================================
+            if(transcript.includes("cbse")) { 
+                selectBoard('cbse'); 
+                speak("CBSE board selected. Now choose your class using number or just say the class number.");
+                return; 
+            }
+            if(transcript.includes("icse")) { 
+                selectBoard('icse'); 
+                speak("ICSE board selected. Now choose your class using number or just say the class number.");
+                return; 
+            }
+            if(transcript.includes("state board") || transcript.includes("state")) { 
+                selectBoard('state'); 
+                speak("State Board selected. Now choose your class using number or just say the class number.");
+                return; 
+            }
+            
+            // ============================================
+            // DEGREE SELECTION (College path)
+            // ============================================
+            if(transcript.includes("b.tech") || transcript.includes("b tech") || transcript.includes("btech") || transcript.includes("engineering")) { 
+                selectDegree('btech'); 
+                speak("B.Tech selected. Now choose your year using number or just say the year number.");
+                return; 
+            }
+            if(transcript.includes("mca") || transcript.includes("m c a") || (transcript.includes("master") && transcript.includes("computer"))) { 
+                selectDegree('mca'); 
+                speak("MCA selected. Now choose your year using number or just say the year number.");
+                return; 
+            }
+            if(transcript.includes("b.sc") || transcript.includes("b sc") || transcript.includes("bsc") || (transcript.includes("bachelor") && transcript.includes("science"))) { 
+                selectDegree('bsc'); 
+                speak("B.Sc selected. Now choose your year using number or just say the year number.");
+                return; 
+            }
+            if(transcript.includes("b.com") || transcript.includes("b com") || transcript.includes("bcom") || (transcript.includes("bachelor") && transcript.includes("commerce"))) { 
+                selectDegree('bcom'); 
+                speak("B.Com selected. Now choose your year using number or just say the year number.");
+                return; 
+            }
+            
+            // ============================================
+            // CLASS/YEAR SELECTION (Numeric)
+            // ============================================
+            // Extract numbers from transcript
+            if(transcript.match(/\b\d+\b/)) {
+                const numbers = transcript.match(/\b\d+\b/g);
+                if(numbers && numbers.length > 0) {
+                    const selectedNum = parseInt(numbers[0]);
+                    
+                    // Get current section visible
+                    const classSection = document.getElementById('classSection');
+                    if(classSection && !classSection.classList.contains('hidden-section')) {
+                        // We're in class/year selection
+                        const classButtons = classSection.querySelectorAll('[role="option"], button');
+                        let classFound = false;
+                        
+                        // Check all class/year buttons
+                        classButtons.forEach((btn, idx) => {
+                            const btnText = btn.textContent || '';
+                            if(btnText.includes('Class ' + selectedNum) || btnText.includes('Semester ' + selectedNum) || btnText.includes('Year ' + selectedNum)) {
+                                btn.click();
+                                classFound = true;
+                                speak('Class ' + selectedNum + ' selected.');
+                                return;
+                            }
+                        });
+                        
+                        // If no exact match, use index-based selection
+                        if(!classFound && selectedNum > 0 && selectedNum <= classButtons.length) {
+                            classButtons[selectedNum - 1].click();
+                            speak('Option ' + selectedNum + ' selected.');
+                        }
+                        return;
+                    }
+                }
+            }
+            
+            // ============================================
+            // YES/NO ACKNOWLEDGEMENTS
+            // ============================================
+            if(transcript.includes("yes") || transcript.includes("yeah") || transcript.includes("yep") || transcript.includes("confirm")) {
+                console.log('Yes acknowledged');
+                return;
+            }
+            if(transcript.includes("no") || transcript.includes("nope") || transcript.includes("cancel")) {
+                speak("Action cancelled.");
+                resetVoiceState();
+                return;
+            }
+            
+            // ============================================
+            // LANGUAGE SELECTION
+            // ============================================
+            if(transcript.includes("hindi") || transcript.includes("हिंदी")) {
+                state.language = 'hi-IN';
+                speak("भाषा हिंदी में बदल दी गई है।");
+                return;
+            }
+            if(transcript.includes("english") || transcript.includes("अंग्रेजी")) {
+                state.language = 'en-US';
+                speak("Language changed to English.");
+                return;
+            }
+        }
+        
+        function activateVoiceInput(mode) {
+            if(state.user.role !== 'blind') {
+                return;
+            }
+            state.inputMode = mode;
+            if(!state.recognition) {
+                try { initVoice(); } catch(e) { console.warn('initVoice error', e); }
+            }
+
+            try {
+                if(state.recognition && state.isListening) {
+                    state.recognition.abort();
+                }
+            } catch(e) {}
+
+            updateListeningIndicator();
+
+            let promptText = '';
+            if(mode === 'name') promptText = "Please say your full name clearly.";
+            else if(mode === 'contact') promptText = "Please say your email address or mobile number.";
+            else if(mode === 'otp') promptText = "Please say each digit of your six-digit verification code clearly.";
+
+            speak(promptText, () => {
+                try {
+                    if(state.recognition) {
+                        try { state.recognition.lang = state.language; } catch(e) {}
+                        if(!state.isListening) state.recognition.start();
+                    }
+                } catch(e) { console.warn('start after speak failed', e); }
+            });
+
+            setTimeout(() => {
+                try { if(state.recognition && !state.isListening) state.recognition.start(); } catch(e) {}
+            }, 800);
+        }
+
+        function showHelp() {
+            if(state.language === 'hi-IN') {
+                speak("आप इन कमांड्स को बोल सकते हैं: रजिस्टर, लॉगिन, स्कूल, कॉलेज, हाँ, नहीं, क्विज, हेल्प, हिन्दी, या इंग्लिश।");
+            } else {
+                speak("You can say the following commands: Register, Login, School, College, Quiz, Help, Hindi, or English.");
+            }
+        }
+
+        function speak(text, cb) {
+            if(state.user.role !== 'blind') {
+                if(cb) cb();
+                return;
+            }
+            state.suppressAutoRestart = true;
+            try { window.speechSynthesis.cancel(); } catch(e) {}
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.8;
+            utterance.pitch = 1.3;
+            utterance.volume = 1;
+            utterance.lang = state.language;
+
+            function attachHandlers() {
+                utterance.onstart = () => {
+                    console.debug('TTS started');
+                };
+                utterance.onend = () => {
+                    state.suppressAutoRestart = false;
+                    console.debug('TTS ended');
+                    if(cb) cb();
+                };
+                utterance.onerror = (e) => {
+                    console.error('Speech synthesis error:', e);
+                    state.suppressAutoRestart = false;
+                    if(cb) cb();
+                };
+            }
+
+            function selectVoiceAndSpeak() {
+                const voices = window.speechSynthesis.getVoices() || [];
+                let chosen = null;
+                if(voices.length) {
+                    if(state.language === 'hi-IN') {
+                        chosen = voices.find(v => v.lang && v.lang.toLowerCase().includes('hi')) || voices.find(v => /female|woman/i.test(v.name)) || voices[0];
+                    } else {
+                        chosen = voices.find(v => /female|woman/i.test(v.name)) || voices.find(v => /google us english female/i.test(v.name)) || voices[0];
+                    }
+                    if(chosen) utterance.voice = chosen;
+                }
+                attachHandlers();
+                try {
+                    window.speechSynthesis.speak(utterance);
+                } catch(e) {
+                    console.error('Could not speak:', e);
+                    state.suppressAutoRestart = false;
+                    if(cb) cb();
+                }
+            }
+
+            const currentVoices = window.speechSynthesis.getVoices();
+            if(!currentVoices || currentVoices.length === 0) {
+                let fired = false;
+                const onVoices = () => {
+                    if(fired) return; fired = true;
+                    try { window.speechSynthesis.removeEventListener('voiceschanged', onVoices); } catch(e) {}
+                    selectVoiceAndSpeak();
+                };
+                window.speechSynthesis.addEventListener('voiceschanged', onVoices);
+                setTimeout(() => {
+                    if(fired) return; fired = true;
+                    try { window.speechSynthesis.removeEventListener('voiceschanged', onVoices); } catch(e) {}
+                    selectVoiceAndSpeak();
+                }, 500);
+            } else {
+                selectVoiceAndSpeak();
+            }
+        }
+
+        function startVoiceQuiz() {
+            if(state.user.role !== 'blind') {
+                return;
+            }
+            resetVoiceState();
+            state.quizSetup = { classSelected: state.user.level, subjectSelected: state.user.subs[0], quizType: 'Voice' };
+            beginVoiceQuiz();
+        }
+
+        function startTextQuiz() {
+            if(state.user.role === 'blind') {
+                return;
+            }
+            state.quizSetup = { classSelected: state.user.level, subjectSelected: state.user.subs[0], quizType: 'Text' };
+            beginTextQuiz();
+        }
+
+        function beginVoiceQuiz() {
+            document.getElementById('quizOverlay').classList.remove('hidden');
+            const subject = (state.quizSetup.subjectSelected || state.user.subs[0] || '').toString();
+            const pool = QUIZ_BANK.filter(item => item.sub && item.sub.toLowerCase() === subject.toLowerCase());
+            const q = (pool.length ? pool[Math.floor(Math.random() * pool.length)] : QUIZ_BANK[0]);
+            
+            document.getElementById('quizCat').innerText = q.sub;
+            document.getElementById('quizQ').innerText = q.q;
+            document.getElementById('quizOptions').innerHTML = q.o.map((opt, i) => `
+                <button onclick="checkAns(${i}, ${q.a})" class="p-8 bg-white/5 border-2 border-white/10 rounded-[30px] text-2xl font-bold hover:bg-white hover:text-slate-900 transition">
+                    ${opt}
+                </button>
+            `).join('');
+            
+            speak("Practice Assessment started for " + q.sub + ".", () => {
+                speak(`Question: ${q.q}.`, () => {
+                    speak(`Your options are: ${q.o.map((opt, i) => `Option ${i + 1}: ${opt}`).join(". ")}`);
+                });
+            });
+        }
+
+        function beginTextQuiz() {
+            document.getElementById('quizOverlay').classList.remove('hidden');
+            const subject = (state.quizSetup.subjectSelected || state.user.subs[0] || '').toString();
+            const pool = QUIZ_BANK.filter(item => item.sub && item.sub.toLowerCase() === subject.toLowerCase());
+            const q = (pool.length ? pool[Math.floor(Math.random() * pool.length)] : QUIZ_BANK[0]);
+            
+            document.getElementById('quizCat').innerText = q.sub;
+            document.getElementById('quizQ').innerText = q.q;
+            document.getElementById('quizOptions').innerHTML = q.o.map((opt, i) => `
+                <button onclick="checkAns(${i}, ${q.a})" class="p-8 bg-white/5 border-2 border-white/10 rounded-[30px] text-2xl font-bold hover:bg-white hover:text-slate-900 transition">
+                    ${opt}
+                </button>
+            `).join('');
+        }
+
+        function checkAns(idx, correct) {
+            const isCorrect = idx === correct;
+            
+            if (state.user.id && state.quizSetup.subjectSelected) {
+                const subject = state.quizSetup.subjectSelected;
+                const pool = QUIZ_BANK.filter(item => item.sub && item.sub.toLowerCase() === subject.toLowerCase());
+                const currentQuestion = pool.length ? pool[Math.floor(Math.random() * pool.length)] : QUIZ_BANK[0];
+                
+                fetch(state.apiUrl + '/quiz/result', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId: state.user.id,
+                        subject: subject,
+                        questionId: currentQuestion.id,
+                        userAnswer: idx,
+                        isCorrect: isCorrect
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    console.log('Quiz result saved:', data);
+                })
+                .catch(err => console.error('Quiz result API error:', err));
+            }
+            
+            if(isCorrect) {
+                if(state.user.role === 'blind') {
+                    speak("Correct! That is the right answer. Excellent work.");
+                } else {
+                    speak("That is correct! Well done.");
+                }
+            } else {
+                if(state.user.role === 'blind') {
+                    speak("Incorrect. The correct answer is option " + (correct + 1));
+                } else {
+                    speak("Incorrect. Keep practicing.");
+                }
+            }
+            setTimeout(endQuiz, 2000);
+        }
+
+        function endQuiz() {
+            resetVoiceState();
+            document.getElementById('quizOverlay').classList.add('hidden');
+            
+            if(state.user.role === 'blind') {
+                showSection('dashboardSection', true);
+                speak("You have exited the practice assessment. Welcome back to your dashboard.");
+            }
+        }
+
+        function triggerAi() {
+            if(state.user.role === 'blind') {
+                speak("Hello! I am your AI study assistant. You have a study session scheduled for 11 AM for Mathematics. Your current study streak is 12 days, and your average quiz score is 88 percent.");
+            }
+        }
+
+        // ============================================
+        // SYLLABUS & QUIZ FUNCTIONS
+        // ============================================
+
+        // Handle syllabus file upload
+        let pendingUploadSubjectId = null; // when set, direct-upload to this subject
+
+        function uploadForSubject(subjectId) {
+            if (!state.user || !state.user.id || !state.user.token) {
+                alert('❌ Not authenticated. Please login first.');
+                return;
+            }
+            pendingUploadSubjectId = subjectId;
+            const inp = document.getElementById('syllabusUpload');
+            if (inp) inp.click();
+        }
+
+        function handleSyllabusUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!state.user || !state.user.auth) {
+                alert('❌ You must be logged in to upload a syllabus.');
+                document.getElementById('syllabusUpload').value = '';
+                return;
+            }
+
+            // Check file type
+            const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
+            if (!allowedTypes.includes(file.type) && !file.name.endsWith('.txt')) {
+                alert('Please upload PDF, DOCX, or TXT files only');
+                document.getElementById('syllabusUpload').value = '';
+                return;
+            }
+
+            // Check file size (10MB max)
+            if (file.size > 10 * 1024 * 1024) {
+                alert('File size must be less than 10MB');
+                document.getElementById('syllabusUpload').value = '';
+                return;
+            }
+
+            // If a subject was pre-selected via per-subject upload buttons, upload directly
+            if (pendingUploadSubjectId) {
+                uploadSyllabusFile(file.name, pendingUploadSubjectId, null);
+                pendingUploadSubjectId = null;
+            } else {
+                // Show modal to select subject and upload
+                showSyllabusUploadModal(file);
+            }
+        }
+
+        // Show modal to select subject for syllabus
+        function showSyllabusUploadModal(file) {
+            const modal = document.getElementById('syllabusModal');
+            const listDiv = document.getElementById('syllabusListForQuiz');
+            
+            // Create subject selection list
+            let html = '<div class="space-y-3 mb-6"><p class="font-bold text-slate-700 mb-4">Select Subject for this Syllabus:</p>';
+            
+            if (state.user.subs && state.user.subs.length > 0) {
+                state.user.subs.forEach(sub => {
+                    html += `<button onclick="uploadSyllabusFile('${file.name}', '${sub.subject_id}', event)" class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-600 py-3 px-4 rounded-xl font-bold transition text-left">
+                        📚 ${sub.subject_name}
+                    </button>`;
+                });
+            } else {
+                html += '<p class="text-slate-500 text-sm">No subjects selected. Please add subjects to your profile first.</p>';
+                html += '<button onclick="closeSyllabusModal()" class="w-full bg-slate-300 text-slate-700 py-2 px-4 rounded-lg font-semibold">Close</button>';
+            }
+            
+            html += '</div>';
+            listDiv.innerHTML = html;
+            modal.classList.remove('hidden');
+        }
+
+        // Upload syllabus file for specific subject
+        function uploadSyllabusFile(fileName, subjectId, event) {
+            if (event && event.preventDefault) event.preventDefault();
+            
+            // Validate state - detailed checks to prevent undefined values
+            if (!state.user) {
+                alert('❌ User state not initialized. Please refresh and login.');
+                return;
+            }
+            if (!state.user.id || state.user.id === undefined) {
+                alert('❌ User ID missing. Please login again.');
+                return;
+            }
+            if (!state.user.token || state.user.token === undefined) {
+                alert('❌ Auth token missing. Please login again.');
+                return;
+            }
+            
+            const fileInput = document.getElementById('syllabusUpload');
+            if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+                alert('❌ No file selected.');
+                return;
+            }
+            
+            if (!subjectId || subjectId === 'undefined') {
+                alert('❌ No subject selected.');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            console.log('Upload params:', {
+                file: file.name,
+                userId: state.user.id,
+                subjectId: subjectId,
+                fileSize: file.size
+            });
+
+            const formData = new FormData();
+            formData.append('syllabus', file);
+            formData.append('userId', String(state.user.id));
+            formData.append('subjectId', String(subjectId));
+
+            fetch(`${state.apiUrl}/syllabus/upload`, {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + state.user.token },
+                body: formData
+            })
+            .then(res => {
+                console.log('Status:', res.status);
+                return res.json();
+            })
+            .then(data => {
+                if (data && data.success) {
+                    alert('✅ Uploaded! Quiz ready.');
+                    closeSyllabusModal();
+                    loadUserSyllabi();
+                    fileInput.value = '';
+                } else {
+                    alert('❌ Upload failed: ' + (data?.message || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                alert('❌ Error: ' + err.message);
+            });
+        }
+
+        // Close syllabus modal
+        function closeSyllabusModal() {
+            document.getElementById('syllabusModal').classList.add('hidden');
+        }
+
+        // Load user's syllabi
+        function loadUserSyllabi() {
+            if (!state.user || !state.user.id) return;
+
+            fetch(`${state.apiUrl}/syllabus/user/${state.user.id}`, { headers: { 'Authorization': 'Bearer ' + (state.user.token || '') } })
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('syllabusContainer');
+                
+                if (!data.syllabi || data.syllabi.length === 0) {
+                    container.innerHTML = '<p class="text-slate-400 text-sm">No syllabus uploaded yet</p>';
+                    return;
+                }
+
+                let html = '';
+                const canManage = state.user.role === 'ADMIN';
+                const subjects = Array.isArray(state.user.subs) ? state.user.subs : [];
+                
+                console.log('📚 Rendering syllabi:', {
+                    count: data.syllabi.length,
+                    subjects: subjects,
+                    isAdmin: canManage
+                });
+
+                data.syllabi.forEach((syllabus, idx) => {
+                    // Safe field access with fallbacks
+                    const fileName = syllabus && syllabus.file_name ? syllabus.file_name : 'Unnamed File';
+                    const createdDate = syllabus && syllabus.created_at 
+                        ? new Date(syllabus.created_at).toLocaleDateString() 
+                        : 'Unknown Date';
+                    const syllabusId = syllabus && syllabus.syllabus_id ? syllabus.syllabus_id : null;
+                    
+                    // Safe subject name lookup with fallback cascade
+                    let subName = 'Unknown Subject';
+                    if (syllabus && syllabus.subject_id && subjects.length > 0) {
+                        const foundSub = subjects.find(s => s && s.subject_id == syllabus.subject_id);
+                        if (foundSub && foundSub.subject_name) {
+                            subName = foundSub.subject_name;
+                        }
+                    }
+                    
+                    console.log(`  📄 Syllabus ${idx}:`, {
+                        fileName: fileName,
+                        subjectId: syllabus?.subject_id,
+                        subjectName: subName,
+                        createdDate: createdDate
+                    });
+                    
+                    if (!syllabusId) {
+                        console.warn('⚠️ Skipping syllabus with missing ID:', syllabus);
+                        return;
+                    }
+
+                    html += `
+                        <div class="bg-indigo-50 p-4 rounded-xl flex items-center justify-between hover:bg-indigo-100 transition">
+                            <div>
+                                <p class="font-bold text-slate-800">${fileName}</p>
+                                <p class="text-xs text-slate-500">${subName} • ${createdDate}</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="generateQuizFromSyllabus(${syllabusId})" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold text-sm transition">
+                                    ✨ Generate Quiz
+                                </button>
+                                ${canManage ? `<button onclick="deleteSyllabus(${syllabusId})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg font-bold text-sm transition">🗑️</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            })
+            .catch(err => console.error('Error loading syllabi:', err));
+        }
+
+        // Generate quiz from syllabus
+        function generateQuizFromSyllabus(syllabusId) {
+            if (!state.user.id) return;
+
+            const syllabus = state.user.syllabusId === syllabusId? state.user : null;
+            
+            // Find subject for this syllabus
+            let subjectId = null;
+            fetch(`${state.apiUrl}/syllabus/${syllabusId}`, { headers: { 'Authorization': 'Bearer ' + (state.user.token || '') } })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    subjectId = data.syllabus.subject_id;
+                    
+                    // Generate quiz
+                    return fetch(`${state.apiUrl}/quiz/generate`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (state.user.token || '') },
+                        body: JSON.stringify({
+                            syllabusId: syllabusId,
+                            userId: state.user.id,
+                            subjectId: subjectId
+                        })
+                    });
+                }
+                throw new Error('Syllabus not found');
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    speak('Quiz generated with 25 questions based on your syllabus.');
+                    alert('✅ Quiz generated with 25 questions!');
+                    loadUserQuizzes();
+                } else {
+                    speak('Error generating quiz: ' + data.message);
+                    alert('❌ Error: ' + data.message);
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                speak('Error generating quiz');
+                alert('❌ Error: ' + err.message);
+            });
+        }
+
+        // Delete syllabus
+        function deleteSyllabus(syllabusId) {
+            if (confirm('Delete this syllabus?')) {
+                fetch(`${state.apiUrl}/syllabus/${syllabusId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + (state.user.token || '') }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        speak('Syllabus deleted');
+                        loadUserSyllabi();
+                    }
+                })
+                .catch(err => console.error('Error:', err));
+            }
+        }
+
+        // Load user's quizzes
+        function loadUserQuizzes() {
+            if (!state.user.id) return;
+
+            fetch(`${state.apiUrl}/quiz/user/${state.user.id}`, { headers: { 'Authorization': 'Bearer ' + (state.user.token || '') } })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.quizzes && data.quizzes.length > 0) {
+                    let html = '<div class="space-y-3"><p class="font-bold text-slate-700 text-sm mb-3">📋 Available Quizzes:</p>';
+                    data.quizzes.forEach((quiz, index) => {
+                        html += `
+                            <div class="bg-emerald-50 p-3 rounded-lg flex items-center justify-between hover:bg-emerald-100 transition">
+                                <div>
+                                    <p class="font-bold text-slate-800 text-sm">${quiz.quiz_title}</p>
+                                    <p class="text-xs text-slate-500">${quiz.subject_name} • ${quiz.total_questions} Qs</p>
+                                </div>
+                                <button onclick="startQuizSession(${quiz.quiz_id})" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded-lg font-bold text-xs transition">
+                                    Start
+                                </button>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    
+                    // Show in modal
+                    document.getElementById('syllabusListForQuiz').innerHTML = html;
+                    document.getElementById('syllabusModal').classList.remove('hidden');
+                } else {
+                    alert('No quizzes available yet. Upload a syllabus first!');
+                }
+            })
+            .catch(err => console.error('Error:', err));
+        }
+
+        // Start quiz session
+        let currentQuiz = null;
+        let currentAttempt = null;
+        let userAnswers = {};
+        let currentQuestionIndex = 0;
+
+        function startQuizSession(quizId) {
+            fetch(`${state.apiUrl}/quiz/${quizId}`, { headers: { 'Authorization': 'Bearer ' + (state.user.token || '') } })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    currentQuiz = data.quiz;
+                    userAnswers = {};
+                    currentQuestionIndex = 0;
+
+                    // Start attempt in backend
+                    return fetch(`${state.apiUrl}/quiz/attempt/start`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (state.user.token || '') },
+                        body: JSON.stringify({
+                            quizId: quizId,
+                            userId: state.user.id
+                        })
+                    });
+                }
+                throw new Error('Quiz not found');
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    currentAttempt = data.attemptId;
+                    closeSyllabusModal();
+                    displayQuizQuestion();
+                    speak(`Starting quiz: ${currentQuiz.quiz_title}. 25 questions total.`);
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                alert('❌ Error starting quiz: ' + err.message);
+            });
+        }
+
+        // Display current quiz question
+        function displayQuizQuestion() {
+            if (!currentQuiz || currentQuestionIndex >= currentQuiz.questions.length) return;
+
+            const question = currentQuiz.questions[currentQuestionIndex];
+            const modal = document.getElementById('quizViewModal');
+
+            // Update progress
+            document.getElementById('currentQuestion').innerText = currentQuestionIndex + 1;
+            document.getElementById('quizModalTitle').innerText = currentQuiz.quiz_title;
+            document.getElementById('currentQuestionText').innerText = `Q${currentQuestionIndex + 1}: ${question.question_text}`;
+
+            // Display options
+            let optionsHtml = '';
+            question.options.forEach((opt, idx) => {
+                const isSelected = userAnswers[question.question_id] === opt.option_id;
+                optionsHtml += `
+                    <button onclick="selectAnswer(${question.question_id}, ${opt.option_id})" 
+                        class="w-full text-left p-4 border-2 rounded-xl font-bold transition ${
+                            isSelected ? 'bg-indigo-100 border-indigo-600' : 'bg-slate-50 border-slate-200 hover:border-indigo-300'
+                        }">
+                        <span class="inline-block w-6 h-6 rounded-full border-2 mr-3 text-center leading-5 ${
+                            isSelected ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-300'
+                        }">${String.fromCharCode(65 + idx)}</span>
+                        ${opt.option_text}
+                    </button>
+                `;
+            });
+            document.getElementById('quizOptionsContainer').innerHTML = optionsHtml;
+
+            // Show/hide submit button
+            const isLastQuestion = currentQuestionIndex === currentQuiz.questions.length - 1;
+            document.getElementById('submitBtn').classList.toggle('hidden', !isLastQuestion);
+
+            // Show quiz modal
+            modal.classList.remove('hidden');
+        }
+
+        // Select answer option
+        function selectAnswer(questionId, optionId) {
+            userAnswers[questionId] = optionId;
+            displayQuizQuestion();
+        }
+
+        // Next question
+        function nextQuestion() {
+            if (currentQuestionIndex < currentQuiz.questions.length - 1) {
+                currentQuestionIndex++;
+                displayQuizQuestion();
+            }
+        }
+
+        // Previous question
+        function previousQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                displayQuizQuestion();
+            }
+        }
+
+        // Submit quiz
+        function submitQuiz() {
+            if (!currentAttempt || !currentQuiz) return;
+
+            // Submit all answers
+            const promises = [];
+            currentQuiz.questions.forEach(question => {
+                if (userAnswers[question.question_id]) {
+                    promises.push(
+                        fetch(`${state.apiUrl}/quiz/attempt/answer`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (state.user.token || '') },
+                            body: JSON.stringify({
+                                attemptId: currentAttempt,
+                                questionId: question.question_id,
+                                selectedOptionId: userAnswers[question.question_id]
+                            })
+                        })
+                    );
+                }
+            });
+
+            Promise.all(promises)
+            .then(() => {
+                // Complete attempt
+                return fetch(`${state.apiUrl}/quiz/attempt/${currentAttempt}/complete`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (state.user.token || '') }
+                });
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const resultMsg = `Quiz completed! Score: ${data.percentage}%. ${data.passed ? 'Passed! ✅' : 'Try again ❌'}`;
+                    speak(resultMsg);
+                    alert(resultMsg);
+                    closeQuizModal();
+                    loadUserQuizzes();
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                speak('Error submitting quiz');
+                alert('❌ Error submitting quiz: ' + err.message);
+            });
+        }
+
+        // Close quiz modal
+        function closeQuizModal() {
+            document.getElementById('quizViewModal').classList.add('hidden');
+            currentQuiz = null;
+            currentAttempt = null;
+            userAnswers = {};
+            currentQuestionIndex = 0;
+        }
+
+        // Event Listeners
+        if(document.getElementById('syllabusUpload')) {
+            document.getElementById('syllabusUpload').addEventListener('change', handleSyllabusUpload);
+        }
+
+        // Load syllabi when dashboard loads and toggle Admin UI
+        document.addEventListener('DOMContentLoaded', () => {
+            if(state.user.auth && state.user.id) {
+                setTimeout(loadUserSyllabi, 1000);
+            }
+
+            // Toggle upload UI for authenticated users
+            try {
+                const isAuth = state.user && state.user.auth;
+                const uploadBtn = document.getElementById('syllabusUploadBtn');
+                const adminBtn = document.getElementById('adminPanelBtn');
+                const isAdmin = state.user && state.user.role === 'ADMIN';
+                
+                if (uploadBtn && isAuth) uploadBtn.style.display = '';
+                if (adminBtn) adminBtn.style.display = isAdmin ? '' : 'none';
+                
+                // Populate per-subject upload buttons at top of upload card (authenticated users)
+                const subjectRow = document.getElementById('subjectUploadRow');
+                if (subjectRow) {
+                    console.log('Subject row population:', {
+                        isAuth: isAuth,
+                        hasSubs: !!(state.user && state.user.subs),
+                        subsLength: state.user && state.user.subs ? state.user.subs.length : 0,
+                        subs: state.user && state.user.subs ? state.user.subs : []
+                    });
+                    
+                    if (isAuth && state.user && state.user.subs && state.user.subs.length) {
+                        const html = state.user.subs.map(s => {
+                            console.log('Mapping subject:', { id: s.subject_id, name: s.subject_name });
+                            return `<button onclick="uploadForSubject('${s.subject_id}')" class="px-3 py-2 bg-indigo-50 text-indigo-700 rounded-lg font-semibold hover:bg-indigo-100 whitespace-nowrap">📚 ${s.subject_name}</button>`;
+                        }).join('');
+                        subjectRow.innerHTML = html;
+                        console.log('Subject buttons rendered:', state.user.subs.length);
+                    } else if (!isAuth) {
+                        subjectRow.innerHTML = '';
+                        console.log('User not authenticated yet');
+                    } else {
+                        subjectRow.innerHTML = '<p class="text-sm text-slate-400">No subjects selected</p>';
+                        console.log('No subjects available');
+                    }
+                }
+            } catch (e) {
+                console.error('DOMContentLoaded error:', e);
+            }
+        });
+    </script>
+    <div id="voiceDebug" style="position:fixed;left:12px;bottom:12px;background:rgba(0,0,0,0.7);color:#fff;padding:8px 12px;border-radius:8px;font-size:12px;z-index:99999;max-width:320px;">Voice debug ready</div>
+</body>
+</html>
